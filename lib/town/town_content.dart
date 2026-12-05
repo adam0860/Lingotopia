@@ -202,7 +202,7 @@ class TownContent {
       final text = pick(t);
       concepts[m['id'] as String] = Concept(
         id: m['id'] as String,
-        kind: m['k'] as String,
+        kind: m['kind'] as String,
         en: m['en'] as String,
         text: text,
         reading: pick(r),
