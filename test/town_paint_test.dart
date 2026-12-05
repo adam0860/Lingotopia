@@ -16,6 +16,7 @@ import 'package:lingotopia/town/town_content.dart';
 import 'package:lingotopia/town/town_controls.dart';
 import 'package:lingotopia/town/town_engine.dart';
 import 'package:lingotopia/town/town_entities.dart';
+import 'package:lingotopia/town/town_hud.dart';
 import 'package:lingotopia/town/town_painter.dart';
 import 'package:lingotopia/town/town_save.dart';
 import 'package:lingotopia/town/town_screen.dart';
@@ -138,15 +139,20 @@ class _Complaints {
 
   void add(FlutterErrorDetails d) {
     final text = d.exceptionAsString();
+    final full = d.toString();
+    final at = full.indexOf('relevant error-causing widget');
+    final where = at < 0
+        ? ''
+        : ' @ ${full.substring(at, min(full.length, at + 230)).replaceAll(RegExp(r'\s+'), ' ')}';
     if (text.contains('overflowed by')) {
-      final lines = text.split('\n').first;
-      if (lines.contains('bottom') || lines.contains('top')) {
-        real.add('$lines  [${d.context?.toDescription() ?? ''}]');
+      final first = text.split('\n').first;
+      if (first.contains('bottom') || first.contains('top')) {
+        real.add('$first$where');
       } else {
-        sideways.add(lines);
+        sideways.add('$first$where');
       }
     } else {
-      real.add(text.split('\n').take(4).join(' | '));
+      real.add('${text.split('\n').take(4).join(' | ')}$where');
     }
   }
 }
@@ -209,8 +215,9 @@ Future<_Rig> _pump(
 }
 
 /// Takes the screen down so its timers and listeners go with it.
-Future<void> _close(WidgetTester tester) async {
+Future<void> _close(WidgetTester tester, [_Complaints? c]) async {
   await tester.pumpWidget(const SizedBox.shrink());
+  if (c != null) FlutterError.onError = c.original;
   await tester.pump(const Duration(seconds: 1));
 }
 
@@ -243,7 +250,9 @@ Future<int> _talkThrough(_Rig r, {int max = 120}) async {
 void _expectClean(_Complaints c) {
   FlutterError.onError = c.original;
   if (c.sideways.isNotEmpty) {
-    debugPrint('sideways overflow (test font is wider than real fonts): ${c.sideways.toSet().toList()}');
+    for (final line in c.sideways.toSet()) {
+      debugPrint('SIDEWAYS (test font is wider than real fonts): $line');
+    }
   }
   expect(c.real, isEmpty, reason: c.real.join('\n'));
 }
@@ -383,30 +392,36 @@ void main() {
     });
 
     testWidgets('the buttons are big enough for a thumb and stay on screen', (tester) async {
+      final problems = <String>[];
+      final all = _Complaints();
       for (final shape in [
         (const Size(390, 844), 3.0),
+        (const Size(360, 640), 3.0),
         (const Size(320, 568), 2.0),
         (const Size(844, 390), 3.0),
         (const Size(667, 375), 2.0),
+        (const Size(1100, 700), 1.0),
       ]) {
-        final c = _Complaints();
-        await _pump(tester, c, size: shape.$1, dpr: shape.$2);
+        await _pump(tester, all, size: shape.$1, dpr: shape.$2);
         final screen = Offset.zero & shape.$1;
-        for (final f in [
-          find.widgetWithText(TownRoundButton, 'A'),
-          find.widgetWithText(TownRoundButton, 'B'),
-          find.byType(TownDPad),
-        ]) {
-          final rect = tester.getRect(f);
-          expect(screen.contains(rect.topLeft) && screen.contains(rect.bottomRight), true,
-              reason: '$f is off screen at ${shape.$1}: $rect');
+        final a = find.widgetWithText(TownRoundButton, 'A');
+        final b = find.widgetWithText(TownRoundButton, 'B');
+        final pad = find.byType(TownDPad);
+        for (final entry in {'A': a, 'B': b, 'pad': pad}.entries) {
+          final rect = tester.getRect(entry.value);
+          if (!(screen.contains(rect.topLeft) && screen.contains(rect.bottomRight))) {
+            problems.add('${entry.key} is off screen at ${shape.$1}: $rect');
+          }
         }
-        expect(tester.getSize(find.widgetWithText(TownRoundButton, 'A')).shortestSide, greaterThanOrEqualTo(64));
-        expect(tester.getSize(find.widgetWithText(TownRoundButton, 'B')).shortestSide, greaterThanOrEqualTo(52));
-        expect(tester.getSize(find.byType(TownDPad)).shortestSide, greaterThanOrEqualTo(110));
+        if (tester.getSize(a).shortestSide < 60) problems.add('A is small at ${shape.$1}');
+        if (tester.getSize(b).shortestSide < 48) problems.add('B is small at ${shape.$1}');
+        if (tester.getSize(pad).shortestSide < 110) problems.add('pad is small at ${shape.$1}');
+        if (tester.getRect(a).overlaps(tester.getRect(b))) problems.add('A and B overlap at ${shape.$1}');
         await _close(tester);
-          _expectClean(c);
       }
+      FlutterError.onError = all.original;
+      expect(problems, isEmpty, reason: problems.join('\n'));
+      _expectClean(all);
     });
 
     testWidgets('sliding a thumb on the pad walks, and lifting it stops', (tester) async {
@@ -502,6 +517,98 @@ void main() {
       await _talkThrough(r);
       await _close(tester);
       _expectClean(c);
+    });
+
+    testWidgets('questions and answers sit clear of the buttons and the top row', (tester) async {
+      final problems = <String>[];
+      final all = _Complaints();
+      for (final shape in [
+        (const Size(390, 844), 3.0),
+        (const Size(360, 640), 3.0),
+        (const Size(320, 568), 2.0),
+        (const Size(844, 390), 3.0),
+        (const Size(667, 375), 2.0),
+      ]) {
+        final r = await _pump(tester, all, size: shape.$1, dpr: shape.$2, tweak: (s) => s.money = 0);
+        final e = r.engine;
+        final screen = Offset.zero & shape.$1;
+
+        void measure(String what) {
+          final box = find.byType(TownPromptBox);
+          if (box.evaluate().isEmpty) return;
+          final rect = tester.getRect(box);
+          if (rect.height < 10) return;
+          if (rect.top < 54) problems.add('$what runs under the top row at ${shape.$1}: top ${rect.top.round()}');
+          if (rect.bottom > screen.bottom + 0.5) problems.add('$what runs off the bottom at ${shape.$1}');
+          if (rect.left < -0.5 || rect.right > screen.right + 0.5) problems.add('$what runs off the side at ${shape.$1}');
+          final landscape = shape.$1.width > shape.$1.height;
+          if (landscape) {
+            for (final f in [
+              find.widgetWithText(TownRoundButton, 'A'),
+              find.widgetWithText(TownRoundButton, 'B'),
+              find.byType(TownDPad),
+            ]) {
+              if (rect.overlaps(tester.getRect(f))) problems.add('$what covers a control at ${shape.$1}');
+            }
+          }
+        }
+
+        // a question from the town
+        e.quizRate = QuizRate.often;
+        var guard = 0;
+        while (e.prompt?.kind != PromptKind.quiz && guard++ < 4000) {
+          e.update(0.05);
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+        measure('the town question');
+        e.answerQuiz(e.prompt!.correct!);
+        await tester.pump(const Duration(milliseconds: 100));
+        measure('the answered question');
+        await _talkThrough(r);
+        e.quizRate = QuizRate.off;
+
+        // a conversation with a choice in it
+        final mob = e.rt.mobs.firstWhere((m) => m.npcId != null);
+        for (final d in Dir.values) {
+          final nx = mob.tx - d.dx;
+          final ny = mob.ty - d.dy;
+          if (e.rt.inBounds(nx, ny) && !e.rt.blocked[ny][nx] && e.rt.mobAt(nx, ny) == null) {
+            e.player
+              ..tx = nx
+              ..ty = ny
+              ..moving = false
+              ..t = 0
+              ..dir = d;
+            break;
+          }
+        }
+        e.pressA();
+        var steps = 0;
+        var sawChoice = false;
+        while (e.prompt != null && steps++ < 80) {
+          final p = e.prompt!;
+          await tester.pump(const Duration(milliseconds: 60));
+          measure('a ${p.kind.name} line');
+          if (p.kind == PromptKind.choose) sawChoice = true;
+          switch (p.kind) {
+            case PromptKind.say:
+              e.advance();
+            case PromptKind.choose:
+              e.choose([for (var i = 0; i < p.choices.length; i++) if (p.choices[i].enabled) i].first);
+            case PromptKind.quiz:
+              if (p.answered) {
+                e.advance();
+              } else {
+                e.answerQuiz(p.correct!);
+              }
+          }
+        }
+        expect(sawChoice, true, reason: 'no question in the conversation');
+        await _close(tester);
+      }
+      FlutterError.onError = all.original;
+      expect(problems.toSet().toList(), isEmpty, reason: problems.toSet().join('\n'));
+      _expectClean(all);
     });
 
     testWidgets('earnings reach the progress service in one batch', (tester) async {

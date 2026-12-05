@@ -288,19 +288,25 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
             final portrait = box.maxHeight > box.maxWidth * 1.05;
             final world = _viewport(context, box, portrait);
             if (portrait) {
+              final controlsH = min(230.0, box.maxHeight * 0.32);
+              final inner = controlsH - 16;
+              final padSize = min(168.0, inner);
+              // narrow phones: shrink the buttons rather than push them off the edge
+              final spare = box.maxWidth - 36 - padSize;
+              final scale = max(0.6, min(1.0, min(spare / 168, inner / 130)));
               return Column(
                 children: [
                   Expanded(child: world),
                   Container(
-                    height: min(230.0, box.maxHeight * 0.32),
+                    height: controlsH,
                     color: const Color(0xFF0B0E16),
                     padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        TownDPad(onDir: engine.setHeld, size: min(168.0, box.maxHeight * 0.3)),
-                        _buttons(),
+                        TownDPad(onDir: engine.setHeld, size: padSize),
+                        _buttons(scale),
                       ],
                     ),
                   ),
@@ -315,7 +321,7 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
                   bottom: 18,
                   child: TownDPad(onDir: engine.setHeld, size: min(150.0, box.maxHeight * 0.42)),
                 ),
-                Positioned(right: 22, bottom: 18, child: _buttons()),
+                Positioned(right: 22, bottom: 18, child: _buttons(1)),
               ],
             );
           }),
@@ -335,10 +341,10 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
     );
   }
 
-  Widget _buttons() {
+  Widget _buttons(double scale) {
     return SizedBox(
-      width: 168,
-      height: 130,
+      width: 168 * scale,
+      height: 130 * scale,
       child: Stack(
         children: [
           Positioned(
@@ -346,17 +352,17 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
             bottom: 0,
             child: TownRoundButton(
               label: 'B',
-              size: 62,
+              size: 62 * scale,
               color: const Color(0xFF3C6FD1),
               onPress: engine.pressB,
             ),
           ),
           Positioned(
             right: 0,
-            top: 6,
+            top: 6 * scale,
             child: TownRoundButton(
               label: 'A',
-              size: 84,
+              size: 84 * scale,
               onPress: engine.pressA,
             ),
           ),
