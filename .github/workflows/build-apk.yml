@@ -45,6 +45,13 @@ jobs:
       - name: Add the per-language launcher icons to the manifest
         run: python3 tools/icon/patch_android_manifest.py android/app/src/main/AndroidManifest.xml
 
+      # Every build is signed with the same key, so a new APK installs over the old one and keeps
+      # your progress. Without this each GitHub run makes a fresh key and Android refuses the update.
+      - name: Use the fixed signing key
+        run: |
+          mkdir -p ~/.android
+          cp tools/android/debug.keystore ~/.android/debug.keystore
+
       - run: flutter pub get
 
       - name: Build the APK
