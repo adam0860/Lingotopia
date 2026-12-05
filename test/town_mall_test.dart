@@ -135,7 +135,7 @@ void main() {
       expect(e.toast!.line.id, 'bought_item');
       e.selectShopItem(item.id);
       expect(e.toast!.line.id, 'shop_price');
-      e.closePanel();
+      e.leaveShop();
       expect(e.mode, TownMode.world);
       expect(e.toast!.line.id, 'sh_bye');
     });
