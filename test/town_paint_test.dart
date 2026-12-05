@@ -574,7 +574,11 @@ void main() {
         final screen = Offset.zero & shape.$1;
         if (_realFonts) debugPrint('measuring prompts at ${shape.$1}');
 
-        void measure(String what) {
+        Future<void> measure(String what) async {
+          // let the camera finish easing the player above the answers
+          for (var i = 0; i < 8; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
           final box = find.byType(TownPromptBox);
           if (box.evaluate().isEmpty) return;
           final rect = tester.getRect(box);
@@ -600,7 +604,7 @@ void main() {
           }
           // the player stands in the middle of the world; nothing may hide them
           final world = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is TownPainter);
-          final centre = tester.getCenter(world);
+          final centre = tester.getCenter(world).translate(0, -e.lift / 2);
           if (rect.contains(centre)) {
             final note = '$what hides the player at ${shape.$1}';
             if (_realFonts) {
@@ -618,10 +622,10 @@ void main() {
           e.update(0.05);
         }
         await tester.pump(const Duration(milliseconds: 100));
-        measure('the town question');
+        await measure('the town question');
         e.answerQuiz(e.prompt!.correct!);
         await tester.pump(const Duration(milliseconds: 100));
-        measure('the answered question');
+        await measure('the answered question');
         await _talkThrough(r);
         e.quizRate = QuizRate.off;
 
@@ -646,7 +650,7 @@ void main() {
         while (e.prompt != null && steps++ < 80) {
           final p = e.prompt!;
           await tester.pump(const Duration(milliseconds: 60));
-          measure('a ${p.kind.name} line');
+          await measure('a ${p.kind.name} line');
           if (p.kind == PromptKind.choose) sawChoice = true;
           switch (p.kind) {
             case PromptKind.say:
