@@ -107,6 +107,7 @@ class PortalDef {
     required this.tx,
     required this.ty,
     required this.dir,
+    this.via,
   });
 
   final int x;
@@ -115,6 +116,9 @@ class PortalDef {
   final int tx;
   final int ty;
   final Dir dir;
+
+  /// "escalator" or "elevator": how you travel through it, when it is not a plain door.
+  final String? via;
 }
 
 class ZoneDef {
@@ -284,6 +288,7 @@ class WorldDef {
               tx: p['tx'] as int,
               ty: p['ty'] as int,
               dir: Dir.fromLetter(p['d'] as String),
+              via: p['via'] as String?,
             ),
         ],
         zones: [

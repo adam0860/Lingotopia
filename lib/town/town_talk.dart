@@ -204,7 +204,13 @@ extension TownTalk on TownEngine {
       case 'builder':
         _insertSteps(_builderSteps(m));
       default:
-        break;
+        final shop = content.shopOfNpc(m.npcId ?? '');
+        if (shop != null) {
+          _insertSteps([
+            _SayStep(_ph(shop.food ? 'menu_welcome' : 'sh_welcome', m), mob: m),
+            _DoStep(() => _openCatalog(shop)),
+          ]);
+        }
     }
   }
 
@@ -432,7 +438,9 @@ extension TownTalk on TownEngine {
 
   /// Leaving the store panel with the screen's own button.
   void leaveShop() {
-    if (mode == TownMode.counter) {
+    if (mode == TownMode.catalog) {
+      _closeCatalog();
+    } else if (mode == TownMode.counter) {
       order = null;
       _orderDelay = 0;
       mode = TownMode.shop;
@@ -451,7 +459,7 @@ extension TownTalk on TownEngine {
   /// Tapping something in the shop: hear its name and its price.
   void selectShopItem(String id) {
     shopSelected = id;
-    final price = content.priceOf(id);
+    final price = _priceHere(id);
     if (price == null) return;
     final word = content.word(id);
     toast = Toast(
@@ -473,10 +481,10 @@ extension TownTalk on TownEngine {
   }
 
   void buy(String id) {
-    final price = content.priceOf(id);
+    final price = _priceHere(id);
     if (price == null) return;
-    final isTool = content.tools.any((t) => t.id == id);
-    final fd = content.furnitureDef(id);
+    final isTool = mode != TownMode.catalog && content.tools.any((t) => t.id == id);
+    final fd = mode == TownMode.catalog ? null : content.furnitureDef(id);
     if (isTool && save.tools.contains(id)) {
       _toastPhrase('already_have');
       return;
@@ -495,7 +503,11 @@ extension TownTalk on TownEngine {
     }
     _bumpConcept(id, 2);
     _reward(1, {'town_sales': 1});
-    _toastPhrase('shop_here', icon: content.iconOf(id));
+    if (mode == TownMode.catalog) {
+      _boughtToast(id);
+    } else {
+      _toastPhrase('shop_here', icon: content.iconOf(id));
+    }
     _afterAction('shop');
     _dirty();
     _changed();

@@ -247,6 +247,11 @@ extension TownPlay on TownEngine {
     } else if (verb == 'drink') {
       save.cups -= 1;
       _dirty();
+    } else if (verb == 'dine') {
+      if (!_dine()) {
+        _doCooldown = 0;
+        return;
+      }
     } else if (verb == 'pick') {
       final spot = '${rt.def.id},${o.x},${o.y}';
       if (save.pickedSpots.contains(spot)) {
@@ -262,9 +267,12 @@ extension TownPlay on TownEngine {
     _doVerb = verb;
     _setAct(PlayerAct.use, seconds: 4);
     final first = !save.todayDone.contains(verb) && verb != 'order';
-    toast = Toast(line, icon: first ? 'i_coin' : null, kind: ToastKind.say, seconds: 3.4);
-    _hear(line);
-    _speak(line);
+    if (verb != 'dine') {
+      // (what you eat is announced by the meal itself)
+      toast = Toast(line, icon: first ? 'i_coin' : null, kind: ToastKind.say, seconds: 3.4);
+      _hear(line);
+      _speak(line);
+    }
     if (first) {
       _earn(content.pay['do'] ?? 2);
       _reward(1, {'town_activities': 1});

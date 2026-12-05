@@ -12,6 +12,7 @@ import 'town_world.dart';
 part 'town_talk.dart';
 part 'town_play.dart';
 part 'town_plan.dart';
+part 'town_mall.dart';
 
 // ---------------------------------------------------------------------------------------------
 // Conversation script steps
@@ -152,6 +153,9 @@ class TownEngine extends ChangeNotifier {
   Line? orderLine;
   int shopTab = 0;
   String? shopSelected;
+
+  /// The mall shop whose catalogue is open.
+  String? catalogShop;
 
   /// The customer is listening only; the words stay hidden until peeked.
   bool orderListening = false;
@@ -316,6 +320,8 @@ class TownEngine extends ChangeNotifier {
         _changed();
       case TownMode.shop:
         _leaveShop();
+      case TownMode.catalog:
+        leaveShop();
       case TownMode.decorate:
         decorSlot = null;
         mode = TownMode.menu;
@@ -432,6 +438,8 @@ class TownEngine extends ChangeNotifier {
       final p = _portal;
       if (p != null) {
         _enterMap(p.to, p.tx, p.ty, p.dir, announce: true);
+        final via = p.via;
+        if (via != null) _rideThrough(via);
       }
       _portal = null;
       _fadeDir = -1;

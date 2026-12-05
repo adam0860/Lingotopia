@@ -192,6 +192,7 @@ class MapRuntime {
 enum TownMode {
   world,
   shop,
+  catalog,
   counter,
   menu,
   bag,

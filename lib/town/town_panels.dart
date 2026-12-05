@@ -396,6 +396,48 @@ class TownShopPanel extends StatelessWidget {
 }
 
 // =================================================================================================
+
+// ---------------------------------------------------------------------------
+// A mall shop or restaurant
+
+class TownCatalogPanel extends StatelessWidget {
+  const TownCatalogPanel({super.key, required this.engine, required this.sprites});
+
+  final TownEngine engine;
+  final TownSprites sprites;
+
+  @override
+  Widget build(BuildContext context) {
+    final shop = engine.content.shops[engine.catalogShop];
+    final rows = TownShopPanel(engine: engine, sprites: sprites);
+    return TownPanelFrame(
+      title: shop == null ? 'Shop' : (shop.food ? 'Menu' : 'Shop'),
+      onClose: engine.leaveShop,
+      dismissOnScrim: false,
+      trailing: _coinPill(context, engine, sprites),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (shop != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _WordRow(engine: engine, line: engine.content.word(shop.concept)),
+            ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              children: [
+                for (final e in engine.catalogItems) rows._buyRow(context, e.id, e.icon, e.price),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // The counter job
 
 class TownCounterPanel extends StatelessWidget {

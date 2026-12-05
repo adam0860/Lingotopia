@@ -23,6 +23,13 @@ SPECS = {
     "newsie": dict(hair="#9a9aa4", skin="#e0a878", shirt="#7a5a3c", pants="#3a3e46", style="short", hat="cap", glasses=True, vest="#4a8fd1", shoes="#2b2230"),
     "hiker": dict(hair="#7a3a22", skin="#d9a373", shirt="#d9822b", pants="#4a5a3a", style="short", hat="bucket", shoes="#5a3d25"),
     "librarian": dict(hair="#cfcfd6", skin="#f1c9a0", shirt="#2f6fa8", pants="#2f6fa8", style="bun", dress=True, glasses=True, shoes="#2b2230"),
+    "clerk0": dict(hair="#5a3a24", skin="#f1c9a0", shirt="#d8527e", pants="#2b2f36", style="long", vest="#f4f4f4", shoes="#2b2230"),
+    "clerk1": dict(hair="#2a2230", skin="#d9a373", shirt="#3f6fd1", pants="#2b2f36", style="short", vest="#f4f4f4", shoes="#2b2230"),
+    "clerk2": dict(hair="#e0b84a", skin="#f6d3b3", shirt="#2f9e6b", pants="#3a3e46", style="pony", vest="#f4f4f4", shoes="#2b2230"),
+    "clerk3": dict(hair="#9a9aa4", skin="#e0a878", shirt="#8e4a8a", pants="#2b2f36", style="short", glasses=True, vest="#f4f4f4", shoes="#2b2230"),
+    "cook0": dict(hair="#4a3322", skin="#e0a878", shirt="#f8f8fb", pants="#3a3e46", style="short", hat="chef", apron=True, stache="#4a3322", shoes="#2b2230"),
+    "cook1": dict(hair="#2a2230", skin="#f1c9a0", shirt="#f8f8fb", pants="#2b2f36", style="long", hat="chef", apron=True, shoes="#2b2230"),
+    "guard": dict(hair="#2a2230", skin="#c98f5d", shirt="#2f3a5a", pants="#1f2638", style="short", hat="guard", vest="#2b2f3a", stache="#2a2230", shoes="#1a1a22"),
     "cust2": dict(hair="#7a3a22", skin="#d9a373", shirt="#f28c28", pants="#3b4a6b", style="short", glasses=True, shoes="#2b2230"),
 }
 
@@ -210,6 +217,19 @@ def person(spec, d, frame):
             t.hline(4, hy - 1, 8, "#f2d02a")
             t.hline(2, hy + 3, 12, "#d1ae12")
             t.px(7, hy, "#fff2a0")
+        elif hat == "chef":
+            for y in range(hy - 2, hy + 3):
+                t.hline(3, y, 10, "#fafafa")
+            t.hline(4, hy - 3, 8, "#fafafa")
+            t.hline(5, hy - 4, 6, "#fafafa")
+            t.hline(3, hy + 3, 10, "#dcdce4")
+            t.px(6, hy - 2, "#dcdce4"); t.px(9, hy - 1, "#dcdce4")
+        elif hat == "guard":
+            for y in range(hy, hy + 3):
+                t.hline(3, y, 10, "#1f2638")
+            t.hline(4, hy - 1, 8, "#1f2638")
+            t.hline(2, hy + 3, 12, "#10131c")
+            t.px(7, hy, "#f2c230"); t.px(8, hy, "#f2c230")
         elif hat == "bucket":
             for y in range(hy, hy + 3):
                 t.hline(3, y, 10, "#f2c230")

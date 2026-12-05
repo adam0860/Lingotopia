@@ -504,6 +504,7 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
     return switch (engine.mode) {
       TownMode.menu => TownMenuPanel(engine: engine, onHelp: _showHelp, onLeave: _confirmLeave),
       TownMode.shop => TownShopPanel(engine: engine, sprites: sprites),
+      TownMode.catalog => TownCatalogPanel(engine: engine, sprites: sprites),
       TownMode.counter => TownCounterPanel(engine: engine, sprites: sprites),
       TownMode.bag => TownBagPanel(engine: engine, sprites: sprites),
       TownMode.words => TownWordsPanel(engine: engine, sprites: sprites),

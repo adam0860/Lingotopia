@@ -397,7 +397,8 @@ class QuizMaker {
   static const Set<String> _listenKinds = {
     'household', 'food', 'animal', 'place', 'fish', 'person', 'tool', 'garden',
     'school', 'sport', 'work', 'nature', 'drink', 'body', 'clothes', 'weather', 'cafe', 'news',
-    'time', 'family', 'transport', 'adjective',
+    'time', 'family', 'transport', 'adjective', 'tech', 'book', 'toy', 'sport', 'pet', 'care', 'jewelry',
+    'home', 'gift', 'accessory', 'meal', 'dessert',
   };
 
   QuizQuestion? heard() {

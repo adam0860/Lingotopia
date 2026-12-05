@@ -19,6 +19,8 @@ import numwords
 import content_verbs as V
 import content_lessons as L
 import content_phrases2 as P2
+import mall_phrases as MP
+import content_mall as CM
 import verbs_build as VB
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -33,7 +35,7 @@ def st(s):
 
 def parse_phrases():
     out = {}
-    for line in (P.PHRASES + P2.PHRASES2).strip().splitlines():
+    for line in (P.PHRASES + P2.PHRASES2 + MP.MALL_PHRASES).strip().splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -71,6 +73,18 @@ def build():
         phrases[pid] = p
     topics = dict(T.TOPICS)
     topics.update(lesson_topics)
+
+    # the mall
+    mall = CM.build({c["id"]: c for c in concepts}, phrases)
+    concepts.extend(mall["words"])
+    by_id.update({c["id"]: c for c in mall["words"]})
+    T.ORDER_FORMS.setdefault("ru", {}).update(mall["acc"])
+    for pid, p in mall["phrases"].items():
+        assert pid not in phrases, "duplicate phrase " + pid
+        phrases[pid] = p
+    T.NPCS.update(mall["npcs"])
+    topics.update(mall["topics"])
+    T.ZONES.update(mall["zones"])
 
     # Russian order forms for "I'd like ..."
     for c in concepts:
@@ -113,7 +127,7 @@ def build():
 
     # money
     money = {l: {} for l in LANGS}
-    needed = set(E.all_prices()) | set(range(6, 61, 6)) | {10, 20, 30, 12, 15}
+    needed = set(E.all_prices()) | set(range(6, 61, 6)) | {10, 20, 30, 12, 15} | mall["prices"]
     for n in sorted(needed):
         for l in LANGS:
             text, reading = numwords.money(l, n)
@@ -144,6 +158,7 @@ def build():
         "join": P.ORD_JOIN,
         "money": money,
         "items": items,
+        "shops": mall["shops"],
     }
     return doc
 

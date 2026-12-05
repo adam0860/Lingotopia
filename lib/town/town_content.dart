@@ -118,6 +118,27 @@ class ShopEntry {
   final bool countable;
 }
 
+/// One shop or restaurant of the mall: who runs it, what it sells.
+class MallShop {
+  const MallShop({
+    required this.id,
+    required this.concept,
+    required this.npc,
+    required this.floor,
+    required this.food,
+    required this.items,
+  });
+
+  final String id;
+  final String concept;
+  final String npc;
+  final int floor;
+
+  /// A restaurant: what you buy there is eaten at a table in the food court.
+  final bool food;
+  final List<ShopEntry> items;
+}
+
 class FurnitureDef {
   const FurnitureDef({
     required this.id,
@@ -165,6 +186,7 @@ class TownContent {
     required this.furniture,
     required this.housePrices,
     required this.pay,
+    required this.shops,
   });
 
   final String lang;
@@ -196,6 +218,9 @@ class TownContent {
   final List<ShopEntry> groceries;
   final List<ShopEntry> tools;
   final List<ShopEntry> fish;
+
+  /// The mall's shops by id, and by the NPC that runs each one.
+  final Map<String, MallShop> shops;
   final List<FurnitureDef> furniture;
   final Map<int, int> housePrices;
   final Map<String, int> pay;
@@ -307,8 +332,25 @@ class TownContent {
             ),
         ];
 
+    final shops = <String, MallShop>{};
+    ((j['shops'] as Map<String, dynamic>?) ?? const <String, dynamic>{}).forEach((id, v) {
+      final e = v as Map<String, dynamic>;
+      shops[id] = MallShop(
+        id: id,
+        concept: e['concept'] as String,
+        npc: e['npc'] as String,
+        floor: e['floor'] as int,
+        food: e['food'] as bool,
+        items: [
+          for (final it in (e['items'] as List))
+            ShopEntry(id: (it as Map<String, dynamic>)['id'] as String, price: it['price'] as int, icon: it['icon'] as String),
+        ],
+      );
+    });
+
     return TownContent._(
       lang: lang,
+      shops: shops,
       concepts: concepts,
       phrases: phrases,
       npcs: npcs,
@@ -431,12 +473,38 @@ class TownContent {
     return null;
   }
 
+  /// The mall shop run by [npcId], if any.
+  MallShop? shopOfNpc(String npcId) {
+    for (final s in shops.values) {
+      if (s.npc == npcId) return s;
+    }
+    return null;
+  }
+
+  /// A mall shop's entry for [id] (its price there), or null.
+  ShopEntry? mallEntry(String id, {String? shop}) {
+    for (final s in shop == null ? shops.values : [if (shops[shop] != null) shops[shop]!]) {
+      for (final e in s.items) {
+        if (e.id == id) return e;
+      }
+    }
+    return null;
+  }
+
+  /// True for what a restaurant sells.
+  bool isMeal(String id) {
+    for (final s in shops.values) {
+      if (s.food && s.items.any((e) => e.id == id)) return true;
+    }
+    return false;
+  }
+
   /// The price of anything sold, or null.
   int? priceOf(String id) {
     for (final g in [...groceries, ...tools, ...fish]) {
       if (g.id == id) return g.price;
     }
-    return furnitureDef(id)?.price;
+    return furnitureDef(id)?.price ?? mallEntry(id)?.price;
   }
 
   /// The icon sprite of anything carried.
@@ -444,6 +512,6 @@ class TownContent {
     for (final g in [...groceries, ...tools, ...fish]) {
       if (g.id == id) return g.icon;
     }
-    return null;
+    return mallEntry(id)?.icon;
   }
 }

@@ -48,6 +48,11 @@ study | I am studying. | Я учу'сь. | Estoy estudiando. | أَنَا أَد
 write | I am writing. | Я пишу'. | Estoy escribiendo. | أَنَا أَكْتُبُ. | 書いています。 | かいています。
 draw | I am drawing. | Я рису'ю. | Estoy dibujando. | أَنَا أَرْسُمُ. | 絵を描いています。 | えをかいています。
 sing | I am singing. | Я пою'. | Estoy cantando. | أَنَا أُغَنِّي. | 歌っています。 | うたっています。
+dine | I am having lunch. | Я обе'даю. | Estoy almorzando. | أَنَا أَتَنَاوَلُ الغَدَاء. | 昼ごはんを食べています。 | ひるごはんをたべています。
+tryon | I am trying on clothes. | Я меря'ю оде'жду. | Me estoy probando ropa. | أَنَا أُجَرِّبُ مَلَابِس. | 服を試着しています。 | ふくをしちゃくしています。
+escalator | I am taking the escalator. | Я е'ду на эскала'торе. | Estoy en la escalera mecánica. | أَنَا عَلَى السُّلَّم المُتَحَرِّك. | エスカレーターに乗っています。 | エスカレーターにのっています。
+elevator | I am taking the elevator. | Я е'ду на ли'фте. | Estoy en el ascensor. | أَنَا فِي المِصْعَد. | エレベーターに乗っています。 | エレベーターにのっています。
+arcade | I am playing video games. | Я игра'ю в видеои'гры. | Estoy jugando videojuegos. | أَنَا أَلْعَبُ أَلْعَابَ الفِيدِيُو. | ゲームをしています。 | ゲームをしています。
 """
 
 ACTS_PAST = """
@@ -84,6 +89,11 @@ study | I studied. | Я {учи'лся/учи'лась}. | Estudié. | دَرَ�
 write | I wrote. | Я {написа'л/написа'ла}. | Escribí. | كَتَبْتُ. | 書きました。 | かきました。
 draw | I drew. | Я {нарисова'л/нарисова'ла}. | Dibujé. | رَسَمْتُ. | 絵を描きました。 | えをかきました。
 sing | I sang. | Я {спел/спела'}. | Canté. | غَنَّيْتُ. | 歌いました。 | うたいました。
+dine | I had lunch. | Я {пообе'дал/пообе'дала}. | Almorcé. | تَنَاوَلْتُ الغَدَاء. | 昼ごはんを食べました。 | ひるごはんをたべました。
+tryon | I tried on clothes. | Я {приме'рил/приме'рила} оде'жду. | Me probé ropa. | جَرَّبْتُ مَلَابِس. | 服を試着しました。 | ふくをしちゃくしました。
+escalator | I took the escalator. | Я {пое'хал/пое'хала} на эскала'торе. | Subí en la escalera mecánica. | رَكِبْتُ السُّلَّم المُتَحَرِّك. | エスカレーターに乗りました。 | エスカレーターにのりました。
+elevator | I took the elevator. | Я {пое'хал/пое'хала} на ли'фте. | Subí en el ascensor. | رَكِبْتُ المِصْعَد. | エレベーターに乗りました。 | エレベーターにのりました。
+arcade | I played video games. | Я {поигра'л/поигра'ла} в видеои'гры. | Jugué videojuegos. | لَعِبْتُ أَلْعَابَ الفِيدِيُو. | ゲームをしました。 | ゲームをしました。
 """
 
 ACTS_WILL = """
@@ -120,6 +130,11 @@ study | I am going to study. | Я бу'ду учи'ться. | Voy a estudiar. |
 write | I am going to write. | Я напишу'. | Voy a escribir. | سَأَكْتُبُ. | 書きます。 | かきます。
 draw | I am going to draw. | Я нарису'ю. | Voy a dibujar. | سَأَرْسُمُ. | 絵を描きます。 | えをかきます。
 sing | I am going to sing. | Я спою'. | Voy a cantar. | سَأُغَنِّي. | 歌います。 | うたいます。
+dine | I am going to have lunch. | Я пообе'даю. | Voy a almorzar. | سَأَتَنَاوَلُ الغَدَاء. | 昼ごはんを食べます。 | ひるごはんをたべます。
+tryon | I am going to try on clothes. | Я приме'рю оде'жду. | Voy a probarme ropa. | سَأُجَرِّبُ مَلَابِس. | 服を試着します。 | ふくをしちゃくします。
+escalator | I am going to take the escalator. | Я пое'ду на эскала'торе. | Voy a tomar la escalera mecánica. | سَأَرْكَبُ السُّلَّم المُتَحَرِّك. | エスカレーターに乗ります。 | エスカレーターにのります。
+elevator | I am going to take the elevator. | Я пое'ду на ли'фте. | Voy a tomar el ascensor. | سَأَرْكَبُ المِصْعَد. | エレベーターに乗ります。 | エレベーターにのります。
+arcade | I am going to play video games. | Я поигра'ю в видеои'гры. | Voy a jugar videojuegos. | سَأَلْعَبُ أَلْعَابَ الفِيدِيُو. | ゲームをします。 | ゲームをします。
 """
 
 # act@place | verb source | English | ru | es | ar | ja prefix | prefix reading
@@ -178,6 +193,11 @@ pet@bird | _pet | the bird | пти'цу | al pájaro | العُصْفُور | �
 pet@deer | _pet | the deer | оле'ня | al ciervo | الغَزَال | 鹿を | しかを
 pet@squirrel | _pet | the squirrel | бе'лку | a la ardilla | السِّنْجَاب | リスを | リスを
 # ---- watering (the colours come from FLOWER_NP)
+walk@mall1 | _walkin | in the mall | по торго'вому це'нтру | por el centro comercial | فِي المَرْكَز التِّجَارِيّ | モールの中を | モールのなかを
+walk@mall2 | _walkin | in the mall | по торго'вому це'нтру | por el centro comercial | فِي المَرْكَز التِّجَارِيّ | モールの中を | モールのなかを
+walk@food_court | _walkin | in the food court | по фуд-ко'рту | por la zona de restaurantes | فِي مَنْطَقَة المَطَاعِم | フードコートを | フードコートを
+walk@arcade | _walkin | in the arcade | по игрово'му за'лу | por la sala de juegos | فِي صَالَة الأَلْعَاب | ゲームセンターの中を | ゲームセンターのなかを
+sit@food_table | sit | at the table | за сто'ликом | en la mesa | عَلَى الطَّاوِلَة | テーブルに | テーブルに
 """
 
 # a few more fixed sentences the questions use
@@ -197,5 +217,5 @@ plan_step | One more thing done! | Ещё одно' де'ло сде'лано! |
 TEACHING_ORDER = [
     "walk", "stand", "sit", "sleep", "talk", "cross", "bike", "pet", "shop", "fish", "sweep", "water",
     "eat", "drink", "cook", "wash", "tv", "read", "news", "piano", "hike", "photo", "pick", "soccer",
-    "basketball", "study", "write", "draw", "sing", "order",
+    "basketball", "study", "write", "draw", "sing", "order", "dine", "tryon", "arcade", "escalator", "elevator",
 ]

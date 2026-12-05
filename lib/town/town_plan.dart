@@ -104,6 +104,7 @@ extension TownPlan on TownEngine {
       final a = k.act;
       if (a != null && a.startsWith('do:')) out.add(a.substring(3));
     }
+    if (world.kinds.containsKey('esc_up')) out.addAll(const ['escalator', 'elevator']);
     out.removeWhere((a) => !content.actions.containsKey(a));
     return out;
   }

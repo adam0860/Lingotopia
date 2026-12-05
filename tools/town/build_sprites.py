@@ -13,6 +13,8 @@ sys.path.insert(0, HERE)
 
 import art_chars
 import art_school
+import art_mall
+import mall_items
 import art_objects as o
 import art_tiles
 import preview
@@ -89,6 +91,7 @@ def all_sprites():
               "heart", "flowers"):
         s["i_" + n] = o.icon(n)
     s.update(art_school.sprites())
+    s.update(art_mall.sprites({k: (v[3], v[4]) for k, v in mall_items.SHOPS.items()}))
     s.update(art_chars.characters())
     s.update(art_chars.animals())
     return s

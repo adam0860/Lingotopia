@@ -210,8 +210,8 @@ def check(all_maps, kinds, content, dims):
                 if not back:
                     errs.append("%s: %s has no portal back" % (m.id, t))
                 else:
-                    b = back[0]
-                    if abs(b["tx"] - p["x"]) + abs(b["ty"] - p["y"]) != 1:
+                    if not any(abs(b["tx"] - p["x"]) + abs(b["ty"] - p["y"]) == 1 for b in back):
+                        b = back[0]
                         errs.append("%s: return from %s lands at %d,%d, not beside %d,%d" % (m.id, t, b["tx"], b["ty"], p["x"], p["y"]))
         for o in m.objects:
             k = kinds[o["k"]]
@@ -277,8 +277,7 @@ def preview(all_maps, kinds, outdir, scale=2):
         for n in m.npcs:
             nm = (n.get("id") and None) or n.get("visitor")
             if "id" in n:
-                import content_talk as T
-                nm = T.NPCS[n["id"]][1]
+                nm = json.load(open(CONTENT, encoding="utf-8"))["npcs"][n["id"]]["sprite"]
             im = spr[nm + "_d0"].to_pil(1)
             draws.append((n["y"], n["x"], im, (n["x"] * 16, (n["y"] + 1) * 16 - im.height)))
         for a in m.animals:
