@@ -294,9 +294,29 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
               // narrow phones: shrink the buttons rather than push them off the edge
               final spare = box.maxWidth - 36 - padSize;
               final scale = max(0.6, min(1.0, min(spare / 168, inner / 130)));
+              final asking = engine.prompt != null && engine.prompt!.kind != PromptKind.say;
               return Column(
                 children: [
                   Expanded(child: world),
+                  if (asking)
+                    // a question with answers is tapped, not walked: it takes the pad's room
+                    // and the world stays in view above it
+                    Container(
+                      color: const Color(0xFF0B0E16),
+                      padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+                      constraints: BoxConstraints(maxHeight: box.maxHeight * 0.62),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 640),
+                          child: TownPromptBox(
+                            engine: engine,
+                            sprites: sprites,
+                            maxHeight: box.maxHeight * 0.6,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
                   Container(
                     height: controlsH,
                     color: const Color(0xFF0B0E16),
@@ -461,7 +481,13 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
                       padding: EdgeInsets.only(bottom: engine.prompt != null ? 8 : 0),
                       child: Center(child: TownToastView(engine: engine, sprites: sprites)),
                     ),
-                  TownPromptBox(engine: engine, sprites: sprites),
+                  if (!(portrait && engine.prompt != null && engine.prompt!.kind != PromptKind.say))
+                    TownPromptBox(
+                      engine: engine,
+                      sprites: sprites,
+                      compact: !portrait,
+                      maxHeight: portrait ? null : max(120.0, box.maxHeight - 70),
+                    ),
                 ],
               ),
             ),

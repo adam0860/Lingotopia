@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import 'town_content.dart';
@@ -163,10 +165,23 @@ class _MiniButton extends StatelessWidget {
 /// The box at the bottom of the screen: someone talking, a question with
 /// answers, or one of the town's quick quizzes.
 class TownPromptBox extends StatelessWidget {
-  const TownPromptBox({super.key, required this.engine, required this.sprites});
+  const TownPromptBox({
+    super.key,
+    required this.engine,
+    required this.sprites,
+    this.compact = false,
+    this.maxHeight,
+  });
 
   final TownEngine engine;
   final TownSprites sprites;
+
+  /// Short screens (a phone on its side): answers sit side by side and the
+  /// type is a little smaller, so the box stays low.
+  final bool compact;
+
+  /// The most room the box may take; it scrolls when the words need more.
+  final double? maxHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -253,6 +268,29 @@ class TownPromptBox extends StatelessWidget {
   }
 
   Widget _choices(Prompt p, {int? picked, int? correct}) {
+    if (compact && p.choices.length > 1) {
+      // two or three answers in a row, four as two rows of two
+      final perRow = p.choices.length <= 3 ? p.choices.length : 2;
+      final rows = <Widget>[];
+      for (var start = 0; start < p.choices.length; start += perRow) {
+        final end = min(start + perRow, p.choices.length);
+        rows.add(Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = start; i < end; i++) ...[
+                  if (i > start) const SizedBox(width: 8),
+                  Expanded(child: _choiceButton(p, i, picked: picked, correct: correct)),
+                ],
+              ],
+            ),
+          ),
+        ));
+      }
+      return Column(mainAxisSize: MainAxisSize.min, children: rows);
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -290,7 +328,7 @@ class TownPromptBox extends StatelessWidget {
               : () => p.kind == PromptKind.quiz ? engine.answerQuiz(i) : engine.choose(i),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14, vertical: compact ? 8 : 11),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: edge, width: 2),
@@ -321,7 +359,7 @@ class TownPromptBox extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: _deco(),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 360),
+        constraints: BoxConstraints(maxHeight: maxHeight ?? 360),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -347,7 +385,7 @@ class TownPromptBox extends StatelessWidget {
                                       fontWeight: FontWeight.w800,
                                       fontSize: 13)),
                             ),
-                          LineText(ask, engine: engine, peeked: p.peeked, size: 21),
+                          LineText(ask, engine: engine, peeked: p.peeked, size: compact ? 18 : 21),
                         ],
                       ),
                     ),
@@ -371,7 +409,7 @@ class TownPromptBox extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: _deco(line: done ? (good ? _good : _bad) : _accent),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 380),
+        constraints: BoxConstraints(maxHeight: maxHeight ?? 380),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -384,7 +422,7 @@ class TownPromptBox extends StatelessWidget {
                     const SizedBox(width: 10),
                   ],
                   Expanded(
-                    child: LineText(q, engine: engine, peeked: p.peeked, size: 21),
+                    child: LineText(q, engine: engine, peeked: p.peeked, size: compact ? 18 : 21),
                   ),
                   const SizedBox(width: 8),
                   Column(

@@ -283,13 +283,26 @@ Future<int> _talkThrough(_Rig r, {int max = 120}) async {
 }
 
 void _expectClean(_Complaints c) {
-  FlutterError.onError = c.original;
   if (c.sideways.isNotEmpty) {
     for (final line in c.sideways.toSet()) {
       debugPrint('SIDEWAYS (test font is wider than real fonts): $line');
     }
   }
   expect(c.real, isEmpty, reason: c.real.join('\n'));
+}
+
+/// A widget test that always puts the error handler back, even when it fails
+/// (otherwise a failure inside it never ends), and then checks the layout.
+void _widgetTest(String name, Future<void> Function(WidgetTester tester, _Complaints c) body) {
+  testWidgets(name, (tester) async {
+    final c = _Complaints();
+    try {
+      await body(tester, c);
+    } finally {
+      FlutterError.onError = c.original;
+    }
+    _expectClean(c);
+  });
 }
 
 void main() {
@@ -414,8 +427,7 @@ void main() {
 
   // -------------------------------------------------------------------------------------------
   group('the town on a phone', () {
-    testWidgets('shows the controls and the world, and opens with the welcome', (tester) async {
-      final c = _Complaints();
+    _widgetTest('shows the controls and the world, and opens with the welcome', (tester, c) async {
       await _pump(tester, c, intro: true);
       expect(find.text('Welcome to Lingo Town'), findsOneWidget);
       await tester.tap(find.text('Let\'s go'));
@@ -427,12 +439,10 @@ void main() {
       expect(find.text('EN'), findsOneWidget);
       expect(find.byTooltip('Menu'), findsOneWidget);
       await _close(tester);
-      _expectClean(c);
     });
 
-    testWidgets('the buttons are big enough for a thumb and stay on screen', (tester) async {
+    _widgetTest('the buttons are big enough for a thumb and stay on screen', (tester, c) async {
       final problems = <String>[];
-      final all = _Complaints();
       for (final shape in [
         (const Size(390, 844), 3.0),
         (const Size(360, 640), 3.0),
@@ -441,7 +451,7 @@ void main() {
         (const Size(667, 375), 2.0),
         (const Size(1100, 700), 1.0),
       ]) {
-        await _pump(tester, all, size: shape.$1, dpr: shape.$2);
+        await _pump(tester, c, size: shape.$1, dpr: shape.$2);
         final screen = Offset.zero & shape.$1;
         final a = find.widgetWithText(TownRoundButton, 'A');
         final b = find.widgetWithText(TownRoundButton, 'B');
@@ -458,13 +468,10 @@ void main() {
         if (tester.getRect(a).overlaps(tester.getRect(b))) problems.add('A and B overlap at ${shape.$1}');
         await _close(tester);
       }
-      FlutterError.onError = all.original;
       expect(problems, isEmpty, reason: problems.join('\n'));
-      _expectClean(all);
     });
 
-    testWidgets('sliding a thumb on the pad walks, and lifting it stops', (tester) async {
-      final c = _Complaints();
+    _widgetTest('sliding a thumb on the pad walks, and lifting it stops', (tester, c) async {
       final r = await _pump(tester, c);
       final e = r.engine;
       Dir? open;
@@ -496,12 +503,10 @@ void main() {
       expect(e.player.fx, fx);
       expect(e.player.fy, fy);
       await _close(tester);
-      _expectClean(c);
     });
 
-    testWidgets('A talks to a neighbour, the whole conversation draws, and it pays', (tester) async {
+    _widgetTest('A talks to a neighbour, the whole conversation draws, and it pays', (tester, c) async {
       for (final lang in _langs) {
-        final c = _Complaints();
         final r = await _pump(tester, c, lang: lang, tweak: (s) => s.money = 5);
         final e = r.engine;
         final mob = e.rt.mobs.firstWhere((m) => m.npcId != null);
@@ -530,12 +535,10 @@ void main() {
         expect(e.prompt, isNull);
         expect(r.tts.spoken, isNotEmpty);
         await _close(tester);
-          _expectClean(c);
       }
     });
 
-    testWidgets('a question comes up, can be answered, and is scored', (tester) async {
-      final c = _Complaints();
+    _widgetTest('a question comes up, can be answered, and is scored', (tester, c) async {
       final r = await _pump(tester, c, tweak: (s) => s.money = 0);
       r.settings.townQuiz = 3;
       final e = r.engine;
@@ -555,12 +558,10 @@ void main() {
       expect(e.save.quizRight, 1);
       await _talkThrough(r);
       await _close(tester);
-      _expectClean(c);
     });
 
-    testWidgets('questions and answers sit clear of the buttons and the top row', (tester) async {
+    _widgetTest('questions and answers sit clear of the buttons and the top row', (tester, c) async {
       final problems = <String>[];
-      final all = _Complaints();
       for (final shape in [
         (const Size(390, 844), 3.0),
         (const Size(360, 640), 3.0),
@@ -568,7 +569,7 @@ void main() {
         (const Size(844, 390), 3.0),
         (const Size(667, 375), 2.0),
       ]) {
-        final r = await _pump(tester, all, size: shape.$1, dpr: shape.$2, tweak: (s) => s.money = 0);
+        final r = await _pump(tester, c, size: shape.$1, dpr: shape.$2, tweak: (s) => s.money = 0);
         final e = r.engine;
         final screen = Offset.zero & shape.$1;
         if (_realFonts) debugPrint('measuring prompts at ${shape.$1}');
@@ -589,14 +590,23 @@ void main() {
           }
           if (rect.bottom > screen.bottom + 0.5) problems.add('$what runs off the bottom at ${shape.$1}');
           if (rect.left < -0.5 || rect.right > screen.right + 0.5) problems.add('$what runs off the side at ${shape.$1}');
-          final landscape = shape.$1.width > shape.$1.height;
-          if (landscape) {
-            for (final f in [
-              find.widgetWithText(TownRoundButton, 'A'),
-              find.widgetWithText(TownRoundButton, 'B'),
-              find.byType(TownDPad),
-            ]) {
-              if (rect.overlaps(tester.getRect(f))) problems.add('$what covers a control at ${shape.$1}');
+          for (final f in [
+            find.widgetWithText(TownRoundButton, 'A'),
+            find.widgetWithText(TownRoundButton, 'B'),
+            find.byType(TownDPad),
+          ]) {
+            if (f.evaluate().isEmpty) continue;
+            if (rect.overlaps(tester.getRect(f))) problems.add('$what covers a control at ${shape.$1}');
+          }
+          // the player stands in the middle of the world; nothing may hide them
+          final world = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is TownPainter);
+          final centre = tester.getCenter(world);
+          if (rect.contains(centre)) {
+            final note = '$what hides the player at ${shape.$1}';
+            if (_realFonts) {
+              problems.add(note);
+            } else {
+              debugPrint('TALL (wide test font): $note');
             }
           }
         }
@@ -654,13 +664,10 @@ void main() {
         expect(sawChoice, true, reason: 'no question in the conversation');
         await _close(tester);
       }
-      FlutterError.onError = all.original;
       expect(problems.toSet().toList(), isEmpty, reason: problems.toSet().join('\n'));
-      _expectClean(all);
     });
 
-    testWidgets('earnings reach the progress service in one batch', (tester) async {
-      final c = _Complaints();
+    _widgetTest('earnings reach the progress service in one batch', (tester, c) async {
       final r = await _pump(tester, c);
       final e = r.engine;
       e.quizRate = QuizRate.often;
@@ -673,7 +680,6 @@ void main() {
       await _close(tester);
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       expect(r.store.written, isNotEmpty, reason: 'nothing was recorded');
-      _expectClean(c);
     });
   });
 
@@ -688,8 +694,7 @@ void main() {
     };
 
     for (final entry in shapes.entries) {
-      testWidgets('in a ${entry.key}', (tester) async {
-        final c = _Complaints();
+      _widgetTest('in a ${entry.key}', (tester, c) async {
         final size = entry.value.$1;
         final dpr = entry.value.$2;
 
@@ -741,14 +746,11 @@ void main() {
         r.engine.selectSlot(slot.id);
         await tester.pump(const Duration(milliseconds: 150));
         await _close(tester);
-
-          _expectClean(c);
       });
     }
 
     for (final lang in _langs) {
-      testWidgets('with $lang text', (tester) async {
-        final c = _Complaints();
+      _widgetTest('with $lang text', (tester, c) async {
         final r = await _pump(tester, c, lang: lang, map: 'store');
         r.engine.assistMode = AssistMode.always;
         r.engine.mode = TownMode.shop;
@@ -760,7 +762,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 150));
         r.engine.closePanel();
         await _close(tester);
-          _expectClean(c);
       });
     }
   });

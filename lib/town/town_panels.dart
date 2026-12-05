@@ -438,13 +438,12 @@ class TownCounterPanel extends StatelessWidget {
                                 children: [
                                   Text('Listen to the order', style: TextStyle(color: c.inkMuted)),
                                   const SizedBox(height: 6),
-                                  Row(children: [
+                                  Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                                     FilledButton.icon(
                                       onPressed: engine.repeatOrder,
                                       icon: const Icon(Icons.volume_up_rounded),
                                       label: const Text('Hear it again'),
                                     ),
-                                    const SizedBox(width: 8),
                                     TextButton(onPressed: engine.peekOrder, child: const Text('Show words')),
                                   ]),
                                 ],
