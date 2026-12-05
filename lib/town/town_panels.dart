@@ -8,6 +8,7 @@ import 'town_entities.dart';
 import 'town_save.dart';
 import 'town_sprites.dart';
 import 'town_hud.dart';
+import 'town_world.dart';
 
 /// The card every menu sits on: dimmed world behind, a title and a close button.
 class TownPanelFrame extends StatelessWidget {

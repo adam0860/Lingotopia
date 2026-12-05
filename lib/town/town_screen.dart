@@ -20,6 +20,7 @@ import 'town_hud.dart';
 import 'town_painter.dart';
 import 'town_panels.dart';
 import 'town_save.dart';
+import 'town_sprites.dart';
 import 'town_world.dart';
 
 /// The town itself: the world, the controls and everything laid over them.

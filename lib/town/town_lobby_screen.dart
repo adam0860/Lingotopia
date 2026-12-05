@@ -166,7 +166,7 @@ class _TownLobbyScreenState extends State<TownLobbyScreen> {
         children: [
           Text('Not in ${widget.deck.languageName} yet', style: text.titleMedium),
           const SizedBox(height: 6),
-          Text('Lingo Town is open in Russian, Spanish, Arabic and Japanese. Change your language on '
+          const Text('Lingo Town is open in Russian, Spanish, Arabic and Japanese. Change your language on '
               'the Learn tab to play it.'),
         ],
       ),
