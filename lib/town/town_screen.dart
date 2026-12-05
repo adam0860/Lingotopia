@@ -290,7 +290,7 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
             if (portrait) {
               final controlsH = min(230.0, box.maxHeight * 0.32);
               final inner = controlsH - 16;
-              final padSize = min(168.0, inner);
+              final padSize = min(168.0, min(inner, (box.maxWidth - 36) * 0.5));
               // narrow phones: shrink the buttons rather than push them off the edge
               final spare = box.maxWidth - 36 - padSize;
               final scale = max(0.6, min(1.0, min(spare / 168, inner / 130)));
@@ -316,11 +316,14 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
             return Stack(
               children: [
                 Positioned.fill(child: world),
-                Positioned(
-                  left: 22,
-                  bottom: 18,
-                  child: TownDPad(onDir: engine.setHeld, size: min(150.0, box.maxHeight * 0.42)),
-                ),
+                // while something is being said or asked the pad is not needed, and the
+                // words get its room
+                if (engine.prompt == null)
+                  Positioned(
+                    left: 22,
+                    bottom: 18,
+                    child: TownDPad(onDir: engine.setHeld, size: min(150.0, box.maxHeight * 0.42)),
+                  ),
                 Positioned(right: 22, bottom: 18, child: _buttons(1)),
               ],
             );
@@ -375,7 +378,7 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
     final sprites = widget.assets.sprites;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final width = box.maxWidth;
-    final promptMax = portrait ? 640.0 : max(300.0, min(600.0, width - 360));
+    final promptMax = portrait ? 640.0 : min(640.0, width - 210);
     return Stack(
       children: [
         Positioned.fill(
@@ -444,7 +447,7 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
         ),
         Positioned(
           left: 10,
-          right: 10,
+          right: portrait ? 10 : 200,
           bottom: 10,
           child: Center(
             child: ConstrainedBox(

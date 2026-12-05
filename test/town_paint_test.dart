@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -32,6 +33,39 @@ final WorldDef _world = WorldDef.parse(File('assets/town/maps.json').readAsStrin
 const List<String> _langs = ['ru', 'es', 'ar', 'ja'];
 
 late TownSprites _sprites;
+
+/// The test font draws every letter as a wide square, so text takes about twice
+/// the room it does on a phone. Where the Flutter SDK has Roboto (the font
+/// Android uses), the app's font names are pointed at it, so line lengths and
+/// heights are close to real.
+bool _realFonts = false;
+
+Future<bool> _loadRealFonts() async {
+  final roots = <String>[];
+  final env = Platform.environment['FLUTTER_ROOT'];
+  if (env != null && env.isNotEmpty) roots.add(env);
+  final exe = Platform.resolvedExecutable;
+  final cut = exe.indexOf('/bin/cache/');
+  if (cut > 0) roots.add(exe.substring(0, cut));
+  for (final root in roots) {
+    final dir = Directory('$root/bin/cache/artifacts/material_fonts');
+    if (!dir.existsSync()) continue;
+    final files = [
+      for (final f in dir.listSync())
+        if (f is File && RegExp(r'Roboto-(Regular|Medium|Bold)\.ttf$').hasMatch(f.path)) f,
+    ];
+    if (files.isEmpty) continue;
+    for (final family in ['Roboto', 'WorkSans', 'Fraunces']) {
+      final loader = FontLoader(family);
+      for (final f in files) {
+        loader.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+      }
+      await loader.load();
+    }
+    return true;
+  }
+  return false;
+}
 
 TownContent _content(String lang) => TownContent.parse(_contentRaw, lang);
 
@@ -261,6 +295,10 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     _sprites = await TownSprites.load(_spritesRaw);
+    _realFonts = await _loadRealFonts();
+    debugPrint(_realFonts
+        ? 'FONTS: Roboto loaded, so text is measured about as it is on an Android phone'
+        : 'FONTS: Roboto not found, text is measured with the wide test font');
   });
 
   tearDownAll(() => _sprites.dispose());
@@ -532,13 +570,22 @@ void main() {
         final r = await _pump(tester, all, size: shape.$1, dpr: shape.$2, tweak: (s) => s.money = 0);
         final e = r.engine;
         final screen = Offset.zero & shape.$1;
+        if (_realFonts) debugPrint('measuring prompts at ${shape.$1}');
 
         void measure(String what) {
           final box = find.byType(TownPromptBox);
           if (box.evaluate().isEmpty) return;
           final rect = tester.getRect(box);
           if (rect.height < 10) return;
-          if (rect.top < 54) problems.add('$what runs under the top row at ${shape.$1}: top ${rect.top.round()}');
+          debugPrint('PROMPT ${shape.$1.width.round()}x${shape.$1.height.round()} $what: top ${rect.top.round()} h ${rect.height.round()} w ${rect.width.round()}');
+          if (rect.top < 54) {
+            final note = '$what runs under the top row at ${shape.$1}: top ${rect.top.round()}';
+            if (_realFonts) {
+              problems.add(note);
+            } else {
+              debugPrint('TALL (wide test font): $note');
+            }
+          }
           if (rect.bottom > screen.bottom + 0.5) problems.add('$what runs off the bottom at ${shape.$1}');
           if (rect.left < -0.5 || rect.right > screen.right + 0.5) problems.add('$what runs off the side at ${shape.$1}');
           final landscape = shape.$1.width > shape.$1.height;
