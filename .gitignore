@@ -24,3 +24,6 @@ tools/sources/
 *.bak
 .DS_Store
 tools/fonts/
+
+# The one debug key every CI build is signed with (see build-apk.yml), so a new APK installs over the old one
+!tools/android/debug.keystore
