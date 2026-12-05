@@ -9,6 +9,8 @@ import 'military_acronyms_screen.dart';
 import 'military_models.dart';
 import 'military_repository.dart';
 import 'military_section_screen.dart';
+import 'military_srs.dart';
+import 'military_study.dart';
 import 'military_widgets.dart';
 
 /// The Russian military section: a list of topics, an acronym reference and
@@ -148,6 +150,8 @@ class _MilitaryHomeScreenState extends State<MilitaryHomeScreen> {
         ),
       ),
       const SizedBox(height: 12),
+      _AllMilitaryCard(data: data, deck: widget.deck),
+      const SizedBox(height: 12),
       AppCard(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => MilitaryAcronymsScreen(data: data, deck: widget.deck),
@@ -218,6 +222,40 @@ class _MilitaryHomeScreenState extends State<MilitaryHomeScreen> {
           const Icon(Icons.chevron_right),
         ],
       ),
+    );
+  }
+}
+
+/// One big spaced-repetition deck: every military word and acronym.
+class _AllMilitaryCard extends StatelessWidget {
+  const _AllMilitaryCard({required this.data, required this.deck});
+
+  final MilitaryData data;
+  final Deck deck;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lingo;
+    final text = Theme.of(context).textTheme;
+    final all = MilitarySrs.allDeck(data, deck);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Study everything',
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Text(
+          '${groupedInt(all.cards.length)} cards: every word and acronym in one '
+          'spaced-repetition deck',
+          style: text.bodySmall?.copyWith(color: c.inkMuted),
+        ),
+        const SizedBox(height: 8),
+        MilStudyPanel(
+          milDeck: all,
+          realDeck: deck,
+          title: 'All Russian military',
+          compact: true,
+        ),
+      ],
     );
   }
 }

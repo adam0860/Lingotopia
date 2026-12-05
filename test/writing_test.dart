@@ -197,7 +197,8 @@ void main() {
       expect(again.progressOf('ja', '人').stars, 3);
     });
 
-    test('only Japanese, Chinese, Korean, Russian and Arabic have stroke data', () {
+    test('only Japanese, Chinese, Korean, Russian, Arabic and Hindi have stroke data', () {
+      expect(WritingRepository.supports('hi'), isTrue);
       expect(WritingRepository.supports('ja'), isTrue);
       expect(WritingRepository.supports('zh'), isTrue);
       expect(WritingRepository.supports('ko'), isTrue);
@@ -381,6 +382,54 @@ void main() {
       expect(writingLocale('ru').languageCode, 'ru');
       expect(writingLocale('ar').languageCode, 'ar');
       expect(writingLocale('arz').countryCode, 'EG');
+    });
+  });
+
+  group('Hindi (Devanagari) letters', () {
+    final hi = load('hi');
+    final hiR = KanjiReading.parse(File('assets/writing/hi_readings.json').readAsStringSync());
+
+    test('has the vowels, consonants, signs and digits', () {
+      expect(hi.order.length, 78);
+      for (final ch in ['अ', 'आ', 'क', 'ह', 'ज्ञ', 'ड़', 'कि', '०', '९']) {
+        expect(hi[ch], isNotNull, reason: ch);
+      }
+    });
+
+    test('the headline is drawn last, left to right, along the top', () {
+      for (final ch in ['क', 'ख', 'ट', 'म', 'न', 'ह']) {
+        final last = hi[ch]!.strokes.last;
+        expect(last.length, greaterThanOrEqualTo(2), reason: ch);
+        expect((last.first.dy - last.last.dy).abs(), lessThan(25), reason: '$ch is flat');
+        expect(last.last.dx - last.first.dx, greaterThan(300), reason: '$ch runs left to right');
+        final topOfBody = hi[ch]!.strokes
+            .take(hi[ch]!.strokeCount - 1)
+            .expand((s) => s)
+            .map((p) => p.dy)
+            .reduce((a, b) => a < b ? a : b);
+        expect(last.first.dy, lessThanOrEqualTo(topOfBody + 20), reason: '$ch headline on top');
+      }
+    });
+
+    test('digits have no headline; the nukta and anusvara dots come after the body', () {
+      expect(hi['०']!.strokeCount, 1);
+      expect(hi['ज़']!.strokeCount, greaterThanOrEqualTo(3));
+    });
+
+    test('every letter has a sound chip and something to say', () {
+      for (final ch in hi.order) {
+        final r = hiR[ch];
+        expect(r, isNotNull, reason: ch);
+        expect(r!.sounds.length, 1, reason: ch);
+        expect(r.says.every((x) => x.isNotEmpty), isTrue, reason: ch);
+      }
+      expect(hiR['क']!.sounds.first, 'ka');
+      expect(hiR['क']!.heard('क'), 'क');
+      expect(hiR['१']!.heard('१'), 'एक'); // a digit is spoken as its word
+    });
+
+    test('Hindi is drawn with the Hindi font locale', () {
+      expect(writingLocale('hi').languageCode, 'hi');
     });
   });
 }

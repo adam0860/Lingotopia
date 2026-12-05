@@ -19,6 +19,8 @@ class MilitaryRepository extends ChangeNotifier {
 
   static const asset = 'assets/military/ru_military.json';
   static const _knownKey = 'military_known';
+  static const _seededKey = 'military_srs_seeded';
+  static const _newTodayKey = 'military_new_today';
 
   /// Only Russian has this section.
   static bool supports(String language) => language == 'ru';
@@ -63,9 +65,42 @@ class MilitaryRepository extends ChangeNotifier {
     return changed;
   }
 
+  /// True once words already marked known have been given a spaced-repetition
+  /// schedule (done once, the first time the military cards are opened).
+  bool get srsSeeded => _prefs.getBool(_seededKey) ?? false;
+
+  Future<void> markSrsSeeded() => _prefs.setBool(_seededKey, true);
+
+  /// Every key currently marked known.
+  Set<String> get knownKeys => Set.unmodifiable(_known);
+
+  static String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// New military cards introduced today. The military cards have their own
+  /// daily allowance, so they do not use up the main deck's.
+  int newToday({DateTime? at}) {
+    final raw = _prefs.getString(_newTodayKey);
+    if (raw == null) return 0;
+    final i = raw.indexOf('|');
+    if (i < 0 || raw.substring(0, i) != _day(at ?? DateTime.now())) return 0;
+    return int.tryParse(raw.substring(i + 1)) ?? 0;
+  }
+
+  Future<void> addNewToday({DateTime? at}) {
+    final now = at ?? DateTime.now();
+    return _prefs.setString(_newTodayKey, '${_day(now)}|${newToday(at: now) + 1}');
+  }
+
+  /// How many more new cards may be introduced today, given the daily
+  /// [limit]. A negative limit means no limit (returned as -1).
+  int newRemaining(int limit, {DateTime? at}) =>
+      limit < 0 ? -1 : (limit - newToday(at: at)).clamp(0, limit);
+
   Future<void> reset() async {
     _known.clear();
     await _prefs.remove(_knownKey);
+    await _prefs.remove(_newTodayKey);
     notifyListeners();
   }
 }

@@ -63,7 +63,7 @@ class Flashcard extends StatelessWidget {
               const SizedBox(width: 8),
               if (revealed) _Chip(label: card.posName),
               const Spacer(),
-              Text('#${card.rank}', style: text.bodySmall),
+              if (card.rank > 0) Text('#${card.rank}', style: text.bodySmall),
             ],
           ),
           const SizedBox(height: 28),

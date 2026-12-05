@@ -53,6 +53,9 @@ class PackTexts {
     'sw': swahili,
     'tr': turkish,
     'pt': portuguese,
+    'de': german,
+    'fa': persian,
+    'hi': hindi,
   };
 
   /// Used for a language with no texts of its own: English friends and lines.
@@ -236,6 +239,142 @@ class PackTexts {
         FriendLine('Hum… Não sei. Talvez a {L}?', "Hmm… I don't know. Maybe {L}?"),
         FriendLine('Sinceramente, é só um palpite: a {L}.',
             "Honestly, it's just a guess: {L}."),
+      ],
+    },
+  );
+
+  static const PackTexts german = PackTexts(
+    hostIntro: FriendLine(
+      'Willkommen! Fünfzehn Fragen. Eine Million Punkte.',
+      'Welcome! Fifteen questions. One million points.',
+    ),
+    friends: [
+      Friend(
+        id: 'anna',
+        name: 'Anna',
+        nameTarget: 'Anna',
+        role: 'German teacher',
+        strengths: _artsAndLanguage,
+      ),
+      Friend(
+        id: 'lukas',
+        name: 'Lukas',
+        nameTarget: 'Lukas',
+        role: 'Engineer',
+        strengths: _scienceAndNature,
+      ),
+      Friend(
+        id: 'schmidt',
+        name: 'Professor Schmidt',
+        nameTarget: 'Professor Schmidt',
+        role: 'Historian',
+        strengths: _historyAndSociety,
+      ),
+    ],
+    friendLines: {
+      FriendMood.sure: [
+        FriendLine('Da bin ich sicher! Es ist {L}.', "I'm sure! It's {L}."),
+        FriendLine('Das ist leicht. Natürlich {L}!', "That's easy. {L}, of course!"),
+      ],
+      FriendMood.unsure: [
+        FriendLine('Ich glaube, es ist {L}, aber ich habe Zweifel.',
+            "I think it's {L}, but I have my doubts."),
+        FriendLine('Wahrscheinlich {L}.', "It's probably {L}."),
+      ],
+      FriendMood.guess: [
+        FriendLine('Hmm… Ich weiß es nicht. Vielleicht {L}?', "Hmm… I don't know. Maybe {L}?"),
+        FriendLine('Ehrlich gesagt, nur eine Vermutung: {L}.',
+            "Honestly, it's just a guess: {L}."),
+      ],
+    },
+  );
+
+  static const PackTexts persian = PackTexts(
+    hostIntro: FriendLine(
+      'خوش آمدید! پانزده سؤال. یک میلیون امتیاز.',
+      'Welcome! Fifteen questions. One million points.',
+    ),
+    friends: [
+      Friend(
+        id: 'leila',
+        name: 'Leila',
+        nameTarget: 'لیلا',
+        role: 'Persian teacher',
+        strengths: _artsAndLanguage,
+      ),
+      Friend(
+        id: 'reza',
+        name: 'Reza',
+        nameTarget: 'رضا',
+        role: 'Engineer',
+        strengths: _scienceAndNature,
+      ),
+      Friend(
+        id: 'karimi',
+        name: 'Professor Karimi',
+        nameTarget: 'استاد کریمی',
+        role: 'Historian',
+        strengths: _historyAndSociety,
+      ),
+    ],
+    friendLines: {
+      FriendMood.sure: [
+        FriendLine('مطمئنم! جواب {L} است.', "I'm sure! The answer is {L}."),
+        FriendLine('ساده است! البته {L}.', "It's easy! {L}, of course."),
+      ],
+      FriendMood.unsure: [
+        FriendLine('فکر می‌کنم {L} باشد، اما مطمئن نیستم.',
+            "I think it's {L}, but I'm not sure."),
+        FriendLine('احتمالاً {L}.', "It's probably {L}."),
+      ],
+      FriendMood.guess: [
+        FriendLine('هوم… نمی‌دانم. شاید {L}؟', "Hmm… I don't know. Maybe {L}?"),
+        FriendLine('راستش فقط یک حدس است: {L}.', "Honestly, it's just a guess: {L}."),
+      ],
+    },
+  );
+
+  static const PackTexts hindi = PackTexts(
+    hostIntro: FriendLine(
+      'स्वागत है! पंद्रह सवाल। दस लाख अंक।',
+      'Welcome! Fifteen questions. One million points.',
+    ),
+    friends: [
+      Friend(
+        id: 'priya',
+        name: 'Priya',
+        nameTarget: 'प्रिया',
+        role: 'Hindi teacher',
+        strengths: _artsAndLanguage,
+      ),
+      Friend(
+        id: 'arjun',
+        name: 'Arjun',
+        nameTarget: 'अर्जुन',
+        role: 'Engineer',
+        strengths: _scienceAndNature,
+      ),
+      Friend(
+        id: 'sharma',
+        name: 'Professor Sharma',
+        nameTarget: 'प्रोफ़ेसर शर्मा',
+        role: 'Historian',
+        strengths: _historyAndSociety,
+      ),
+    ],
+    friendLines: {
+      FriendMood.sure: [
+        FriendLine('मुझे पक्का पता है! यह {L} है।', "I know for sure! It's {L}."),
+        FriendLine('आसान है! बिल्कुल {L}।', "Easy! {L}, of course."),
+      ],
+      FriendMood.unsure: [
+        FriendLine('मुझे लगता है यह {L} है, पर पक्का नहीं।',
+            "I think it's {L}, but I'm not certain."),
+        FriendLine('शायद {L}।', 'Probably {L}.'),
+      ],
+      FriendMood.guess: [
+        FriendLine('हम्म… मुझे नहीं पता। शायद {L}?', "Hmm… I don't know. Maybe {L}?"),
+        FriendLine('सच कहूँ तो, यह बस अंदाज़ा है: {L}।', "Honestly, it's just a guess: {L}."),
       ],
     },
   );

@@ -24,6 +24,7 @@ class WritingRepository extends ChangeNotifier {
     'ru': 'assets/writing/ru_strokes.json',
     'ar': 'assets/writing/ar_strokes.json',
     'arz': 'assets/writing/ar_strokes.json', // Egyptian Arabic: the same letters
+    'hi': 'assets/writing/hi_strokes.json',
   };
 
   /// What is shown above each character: kanji readings (Japanese), pinyin
@@ -36,6 +37,7 @@ class WritingRepository extends ChangeNotifier {
     'ru': 'assets/writing/ru_readings.json',
     'ar': 'assets/writing/ar_readings.json',
     'arz': 'assets/writing/ar_readings.json',
+    'hi': 'assets/writing/hi_readings.json',
   };
 
   final Map<String, Map<String, KanjiReading>> _readings = {};

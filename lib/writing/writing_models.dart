@@ -4,7 +4,7 @@ import 'dart:ui' show Locale, Offset;
 /// Which stroke set a deck uses. Japanese also offers kana and Korean
 /// offers its letters (jamo) beside the syllable blocks; Russian and Arabic
 /// are alphabets.
-enum WritingScript { kanji, kana, hanzi, hangul, cyrillic, arabic }
+enum WritingScript { kanji, kana, hanzi, hangul, cyrillic, arabic, devanagari }
 
 /// The font locale to draw a language's characters with, so a Chinese hanzi
 /// is not shown in its Japanese form and the other way round.
@@ -14,6 +14,7 @@ Locale writingLocale(String language) => switch (language) {
       'ru' => const Locale('ru', 'RU'),
       'ar' => const Locale('ar'),
       'arz' => const Locale('ar', 'EG'),
+      'hi' => const Locale('hi', 'IN'),
       _ => const Locale('ja', 'JP'),
     };
 

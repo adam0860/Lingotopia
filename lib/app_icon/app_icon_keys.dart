@@ -23,6 +23,9 @@ class AppIconKeys {
     'sw': 'Ng’',
     'tr': 'Ş',
     'pt': 'Ã',
+    'de': 'ß',
+    'fa': 'پ',
+    'hi': 'अ',
   };
 
   /// The character in the speech bubble, by key.

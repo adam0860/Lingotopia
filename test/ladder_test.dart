@@ -162,7 +162,7 @@ bool inPlan(LadderPack pack, int step, LadderQuestion q, int top) {
 }
 
 const _allCodes = [
-  'es', 'ja', 'ar', 'arz', 'zh', 'ko', 'it', 'tl', 'pl', 'sw', 'tr', 'pt',
+  'es', 'ja', 'ar', 'arz', 'zh', 'ko', 'it', 'tl', 'pl', 'sw', 'tr', 'pt', 'de', 'fa', 'hi',
 ];
 
 /// The fourteen question subjects friends can be strong at.
@@ -636,7 +636,7 @@ void main() {
       test('a full game is built at every deck size: $lang', () {
         for (final size in [5000, 3000, 300]) {
           final deck = fakeDeck(
-              language: lang, size: size, rtl: lang == 'ar' || lang == 'arz');
+              language: lang, size: size, rtl: lang == 'ar' || lang == 'arz' || lang == 'fa');
           final pack = LadderPacks.forDeck(deck);
           for (var seed = 0; seed < 6; seed++) {
             final qs = build(deck, seed);

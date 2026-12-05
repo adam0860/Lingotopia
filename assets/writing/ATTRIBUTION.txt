@@ -51,3 +51,21 @@ assets/writing/ar_strokes.json, ar_readings.json  (Arabic alphabet practice)
   Bitstream, Inc., with changes that are in the public domain; its licence
   (https://dejavu-fonts.github.io/License.html) allows use, copying and modification. No font
   file is shipped, only the derived stroke lines. Letter names and sounds written for Lingotopia.
+
+assets/writing/hi_strokes.json, hi_readings.json  (Hindi / Devanagari alphabet practice)
+  The stroke lines were traced from the skeletons of glyphs of Noto Sans Devanagari, Copyright
+  The Noto Project Authors, licensed under the SIL Open Font License 1.1
+  (https://openfontlicense.org). Only the derived stroke lines are shipped, not the font; the
+  font file used to build them is downloaded on demand (see the docstring of
+  tools/build_devanagari_strokes.py) and is not kept in the repository.
+  The stroke order (headline last) is a heuristic chosen for Lingotopia, not a calligraphy
+  reference. Sounds and Latin readings written for Lingotopia (tools/build_devanagari_strokes.py).
+
+Deck data (assets/decks/german_core.json, persian_core.json, hindi_core.json)
+  Words, forms and English glosses: English Wiktionary via Vuizur/Wiktionary-Dictionaries,
+  CC BY-SA 3.0. Frequency: OpenSubtitles 2018 lists from hermitdave/FrequencyWords (CC BY-SA 4.0)
+  and wordfreq (Apache 2.0). German noun genders: german-nouns by gambolputty (CC BY-SA 4.0).
+  Persian gloss tail: the Persian WordNet through the Open Multilingual Wordnet (free to use) joined
+  to Princeton WordNet 3.0 (WordNet licence, https://wordnet.princeton.edu/license-and-commercial-use).
+  Example sentences: Tatoeba (CC BY 2.0 FR, https://tatoeba.org). Each deck file repeats these in
+  its "sources" field.

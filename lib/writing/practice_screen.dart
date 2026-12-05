@@ -106,7 +106,7 @@ class _WritingPracticeScreenState extends State<WritingPracticeScreen>
         : (p.stars == 0 ? PracticeMode.trace : PracticeMode.write);
     // Alphabets (Russian, Arabic) match any case and put the words that start
     // with the letter first; Arabic letter forms are drawn from the isolated one.
-    final isAlphabet = _lang == 'ru' || _lang == 'ar' || _lang == 'arz';
+    final isAlphabet = _lang == 'ru' || _lang == 'ar' || _lang == 'arz' || _lang == 'hi';
     final key = _lang == 'ru' ? _ch.toLowerCase() : _ch;
     bool has(VocabCard c) => (_lang == 'ru' ? c.lemma.toLowerCase() : c.lemma).contains(key);
     bool starts(VocabCard c) => (_lang == 'ru' ? c.lemma.toLowerCase() : c.lemma).startsWith(key);

@@ -6,6 +6,8 @@ import '../theme/app_theme.dart';
 import 'military_models.dart';
 import 'military_quiz.dart';
 import 'military_repository.dart';
+import 'military_srs.dart';
+import 'military_study.dart';
 import 'military_widgets.dart';
 
 /// One topic: the word list, flashcards and a quiz.
@@ -17,6 +19,7 @@ class MilitarySectionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final milDeck = MilitarySrs.sectionDeck(section, deck);
     return DefaultTabController(
       length: 3,
       child: Scaffold(
@@ -32,7 +35,12 @@ class MilitarySectionScreen extends StatelessWidget {
           child: TabBarView(
             children: [
               _WordsTab(section: section),
-              MilCardsView(terms: section.terms, deckId: deck.id),
+              MilStudyPanel(
+                milDeck: milDeck,
+                realDeck: deck,
+                title: section.ru,
+                intro: 'Spaced-repetition flashcards for this section.',
+              ),
               MilQuizView(
                 deckId: deck.id,
                 build: (repo) => MilQuizBuilder.terms(section.terms, repo.isKnown),

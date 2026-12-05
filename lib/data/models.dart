@@ -41,6 +41,7 @@ class VocabCard {
     this.stressed,
     this.vocalized,
     this.corpusRank,
+    this.spoken,
   });
 
   final String id;
@@ -70,6 +71,10 @@ class VocabCard {
 
   final int? corpusRank;
 
+  /// What to send to text-to-speech when that differs from [lemma]. Only the
+  /// military acronym cards use it (spelled-out letters are read one by one).
+  final String? spoken;
+
   /// What to show as the headword. The stress-marked spelling carries
   /// strictly more information, so it wins when present.
   String get displayLemma => stressed ?? vocalized ?? lemma;
@@ -79,7 +84,7 @@ class VocabCard {
 
   /// Always the plain form — what gets sent to text-to-speech, since the
   /// combining accent in a stressed spelling can confuse a synthesiser.
-  String get speakableLemma => lemma;
+  String get speakableLemma => spoken ?? lemma;
 
   factory VocabCard.fromJson(Map<String, dynamic> j) => VocabCard(
         id: j['id'] as String,
@@ -266,6 +271,30 @@ class DeckDescriptor {
       languageName: 'Portuguese',
       languageTag: 'pt-BR',
       flag: '🇧🇷',
+      approxCards: 10000,
+    ),
+    DeckDescriptor(
+      id: 'de_core',
+      assetPath: 'assets/decks/german_core.json',
+      languageName: 'German',
+      languageTag: 'de-DE',
+      flag: '🇩🇪',
+      approxCards: 10000,
+    ),
+    DeckDescriptor(
+      id: 'fa_core',
+      assetPath: 'assets/decks/persian_core.json',
+      languageName: 'Persian (Farsi)',
+      languageTag: 'fa-IR',
+      flag: '🇮🇷',
+      approxCards: 9860,
+    ),
+    DeckDescriptor(
+      id: 'hi_core',
+      assetPath: 'assets/decks/hindi_core.json',
+      languageName: 'Hindi',
+      languageTag: 'hi-IN',
+      flag: '🇮🇳',
       approxCards: 10000,
     ),
   ];

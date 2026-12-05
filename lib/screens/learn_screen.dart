@@ -195,6 +195,8 @@ class _LearnBody extends StatelessWidget {
                           'Draw the Cyrillic letters, capital and small, and hear their sounds and names.',
                         'ar' || 'arz' =>
                           'Draw the Arabic letters right to left, and hear their sounds and names.',
+                        'hi' =>
+                          'Draw the Devanagari vowels, consonants, vowel signs and digits, headline last, and hear their sounds.',
                         _ =>
                           'Stroke order for Chinese characters, with pinyin and sound. Draw with a finger or stylus.',
                       },
@@ -211,7 +213,7 @@ class _LearnBody extends StatelessWidget {
                       icon: Icons.military_tech_outlined,
                       title: 'Russian military',
                       subtitle:
-                          'Infantry, artillery, air defence, radio and more, plus acronyms. Always open.',
+                          'Infantry, artillery, air defence, radio and more, plus acronyms. Spaced-repetition cards for each topic and for everything at once. Always open.',
                       color: c.caution,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(

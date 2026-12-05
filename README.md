@@ -170,6 +170,16 @@ resulting state. That log is what makes it possible later to optimise the FSRS
 weights against your own history, or replay everything through a different
 scheduler.
 
+### Study timer
+
+The flashcard screens (the main deck and every military deck) have a timer under the progress bar. The timer icon opens a sheet with
+**Off**, **Stopwatch** and **5, 10, 15, 20, 30, 45 and 60 minutes**. Stopwatch only shows how long the session has been; a length counts
+down from the moment it is chosen and shows both "12:30 studied" and "17:30 left". When it reaches zero a dialog offers *Finish*,
+*5 more minutes* or *Keep going*, once per timer. The clock counts seconds spent on the card screen while the app is in front, and
+pauses when the app goes to the background or the session ends. The choice is remembered (`study_timer_minutes` in SharedPreferences) and Off
+is the default. The summary at the end of a session says how long it took when the timer was on. The logic is `lib/srs/study_timer.dart`
+(pure Dart, tested in `test/study_timer_test.dart`).
+
 ### Audio
 
 The `TtsService` chain, in order:
@@ -204,9 +214,9 @@ nothing above that layer changes.
 
 ## The decks
 
-Thirteen decks ship bundled (twelve languages plus a second Arabic variety), about 37 MB of card data. Nine of them hold **10,000 words**, Russian holds **13,675** (its 10,000 core words plus the 3,675 military terms and acronyms
+Sixteen decks ship bundled (fifteen languages plus a second Arabic variety), about 45 MB of card data. Eleven of them hold **10,000 words**, Russian holds **13,675** (its 10,000 core words plus the 3,675 military terms and acronyms
 that were not already in it, appended as `ru_10001`+), and
-Swahili holds 7,341 and Egyptian Arabic 5,643 words (see "Growing the decks to 10,000 words" below).
+Persian holds 9,860, Swahili 7,341 and Egyptian Arabic 5,643 words (see "Growing the decks to 10,000 words" below).
 
 | Deck             | Cards | With sentences | Extra field                |
 |------------------|-------|----------------|----------------------------|
@@ -223,6 +233,9 @@ Swahili holds 7,341 and Egyptian Arabic 5,643 words (see "Growing the decks to 1
 | Swahili          | 7,341 | 5,192 (71%)    | noun class and plural on nearly every noun |
 | Turkish          | 10,000 | 8,605 (86%)   | —                          |
 | Portuguese (Brazil) | 10,000 | 7,773 (78%) | gender on every noun (mixed-gender nouns marked) |
+| German           | 10,000 | 8,036 (80%)   | article (der/die/das) on every noun (4,985 nouns) |
+| Persian (Farsi)  | 9,860 | 2,161 (22%)    | Latin transliteration on 5,139 cards; right to left |
+| Hindi            | 10,000 | 2,277 (23%)   | Latin transliteration on 9,987 cards |
 
 The first 5,000 cards of every deck are very well covered by example sentences (96-100%); the extension is covered only as far as the open
 sentence sources allow (13% of the new Korean cards, 6% of the Tagalog ones, 75% of the Spanish ones). A card without a sentence simply
@@ -239,6 +252,36 @@ NLP stack (see below). Mandarin comes from `tools/generate_deck_chinese.py`
 `tools/generate_deck_swahili.py` and `tools/swahili_morph.py` (see "Swahili"
 below). Turkish comes from `tools/generate_deck_turkish.py` and Portuguese from
 `tools/generate_deck_portuguese.py` (see "Turkish" and "Portuguese" below).
+German, Persian and Hindi come from one generator, `tools/generate_deck_new.py`
+(see "German, Persian and Hindi" below).
+
+### German, Persian and Hindi: Wiktionary's own inflection lists do the lemmatising
+
+All three decks are built by `tools/generate_deck_new.py --lang de|fa|hi`. English Wiktionary (the Vuizur export) lists every
+inflected form of a headword on the headword's own line, so a word found in a frequency list is traced to its headword
+without a language model. Where several headwords list the same form its count is split between them, an exact spelling
+counting double. German and Persian average the log-ranks of wordfreq and OpenSubtitles 2018; Hindi uses wordfreq alone.
+Example sentences are Tatoeba (dev and test splits), chosen so that the commonest words and a medium length win, at most two
+per card.
+
+- **German.** One card per lemma, 10,000 of them. Every noun carries its gender and article in `posName` ("masculine noun
+  (der)"), taken from german-nouns (CC BY-SA 4.0); nouns whose gender cannot be found are left out, so none is
+  guessed. Capital letters matter in German (*Essen* the meal and *essen* the verb, *Arbeit*), so a form is attributed using
+  how often Tatoeba writes it with a capital. Forms of *sein*, *haben*, *werden* and the articles are not allowed to leak into
+  other lemmas. 80% of the cards have a sentence.
+- **Persian.** Right to left (`"rtl": true`, voice `fa-IR-DilaraNeural`). Persian is written without short vowels, so each card
+  carries a Latin transliteration as `reading`, matched against the Wiktionary spelling; 5,139 cards have one. A few very
+  common clitics and fragments (می, ای, اش, شد, ی, کنه, دار) are dropped because the lists count them as words. **The deck stops at 9,860, not 10,000, and its last
+  third is weaker:** 6,486 words are attested in the frequency lists; 740 more are Wiktionary entries with no frequency
+  evidence; and the last 2,634 take their glosses from the Persian WordNet (Open Multilingual Wordnet, joined through Princeton WordNet 3.0)
+  and are ordered by shortness, not by use. Only 22% of the cards have a sentence because Tatoeba has few English-Persian pairs.
+- **Hindi.** Devanagari, voice `hi-IN-SwaraNeural`. The Latin `reading` is made by a rule-based romaniser that deletes the inherent
+  *a* where Hindi does (कमल is *kamal*, not *kamala*); it is a learning aid, not a transliteration standard. **Only about 7,144 of the 10,000 words
+  are attested in wordfreq;** the remaining 2,856 are dictionary words ordered shortest first, with no frequency data behind
+  the order. 23% of the cards have a sentence, again because Tatoeba is small for Hindi.
+- **Rebuild.** `bash tools/fetch_sources.sh` (it now fetches the German, Persian and Hindi sources, about 250 MB), `pip install wordfreq`,
+  then `python3 tools/generate_deck_new.py --lang de --count 10000 --out assets/decks/german_core.json` (`fa`, `hi` likewise).
+  Hand drops are in `tools/overrides/{de,fa,hi}.json`. Card ids are `de_00001`, `fa_00001`, `hi_00001`.
 
 ### Arabic needs its own generator
 
@@ -639,6 +682,11 @@ python3 tools/check_deck_turkish.py assets/decks/turkish_core.json [--lemmas]
 python3 tools/generate_deck_portuguese.py --count 5000 --out assets/decks/portuguese_core.json
 python3 tools/check_deck_portuguese.py assets/decks/portuguese_core.json [--lemmas]
 
+# German, Persian, Hindi: one generator (pip install wordfreq; inputs from tools/fetch_sources.sh)
+python3 tools/generate_deck_new.py --lang de --count 10000 --out assets/decks/german_core.json
+python3 tools/generate_deck_new.py --lang fa --count 10000 --out assets/decks/persian_core.json   # yields 9,860
+python3 tools/generate_deck_new.py --lang hi --count 10000 --out assets/decks/hindi_core.json
+
 # Arabic uses a separate generator and CAMeL Tools' databases
 pip install camel-tools
 camel_data -i morphology-db-msa-r13
@@ -698,6 +746,12 @@ Five stages:
 | Turkish frequency | OpenSubtitles tr list (hermitdave/FrequencyWords); wordfreq | CC BY-SA 4.0; Apache 2.0 |
 | Turkish NLP | Zeyrek (Zemberek port) | MIT / Apache 2.0 |
 | Turkish sentences | Tatoeba (eng-tur); AI-written sentences | CC BY 2.0 FR |
+| German, Persian, Hindi glosses and forms | English Wiktionary (Vuizur de-en, fa-en, hi-en) | CC BY-SA 3.0 |
+| German, Persian frequency | OpenSubtitles de, fa lists (hermitdave/FrequencyWords); wordfreq | CC BY-SA 4.0; Apache 2.0 |
+| Hindi frequency | wordfreq | Apache 2.0 |
+| German noun gender | german-nouns (gambolputty) | CC BY-SA 4.0 |
+| Persian tail glosses | Persian WordNet via the Open Multilingual Wordnet; Princeton WordNet 3.0 | free to use; Princeton WordNet licence |
+| German, Persian, Hindi sentences | Tatoeba (deu-eng, eng-fas, eng-hin) | CC BY 2.0 FR |
 | Portuguese glosses | English Wiktionary (Vuizur pt-en) | CC BY-SA 3.0 |
 | Portuguese frequency | OpenSubtitles pt-br list (hermitdave/FrequencyWords); wordfreq | CC BY-SA 4.0; Apache 2.0 |
 | Portuguese NLP | spaCy `pt_core_news_sm` | CC BY-SA 4.0 |
@@ -1810,10 +1864,16 @@ Limits specific to Arabic:
 - Tapping a sentence's speaker in the read passage uses the same voice as the cards (Azure neural if a key is set, otherwise the device voice). A device with no Russian voice shows a message and the listen test cannot be played.
 - A passage's colours are read when you open it, so words you review while it is open keep their old colour until you reopen it.
 
-## Writing practice (Japanese, Chinese, Korean, Russian and Arabic)
+## Writing practice (Japanese, Chinese, Korean, Russian, Arabic and Hindi)
 
 Learn the stroke order of a character, then draw it with a finger, a stylus or the
-mouse. It appears on the Learn tab for the Japanese, Chinese, Korean, Russian and Arabic decks.
+mouse. It appears on the Learn tab for the Japanese, Chinese, Korean, Russian, Arabic and Hindi decks.
+
+- **Hindi (Devanagari).** 78 glyphs: vowels, consonants, vowel signs (matras) and digits, with Latin readings and sounds. The
+  stroke lines were traced from the skeletons of Noto Sans Devanagari (SIL Open Font License 1.1) by
+  `tools/build_devanagari_strokes.py`; the font is used only to build the data; download it as the docstring of the script says into `tools/fonts/` (git-ignored). The *shirorekha* (the headline) is
+  drawn last, the order Devanagari is usually taught in. **The stroke order is the generator's heuristic, not a calligraphy reference**, so check it against
+  a teacher's before relying on it. The conjunct क्ष is not included.
 
 - **Characters.** Japanese: 2,239 characters (every kanji in the deck, plus hiragana and katakana, on a Kana tab). Chinese: 2,686 characters (every character in the deck). They are listed in the order the deck teaches them, with a stroke-count filter and a box to jump to any character.
 - **Three modes per character.** *Watch* draws the strokes in order with numbered badges. *Trace* shows faint guide strokes and a ring where the next stroke starts. *Write* is an empty square; a hint appears only after slips or when asked. A new character opens in Watch, one already traced opens in Trace, one with stars opens in Write.
@@ -1852,9 +1912,10 @@ lesson system, which unlocks from deck progress.
 - **Topics (26, 4,350 terms).** Armed forces; ranks and positions; infantry; small arms; ammunition and explosives; armour; artillery; air defence; communications; radio procedure (calling, readability, reports, casualties and supply, conditional signals); the Russian spelling alphabet, digits and time; reconnaissance; electronic warfare; drones; engineers and fortification; radiological/chemical/biological protection; logistics; combat medicine; tactics, command and staff; navigation and terrain; drill commands; uniform and gear; service life and discipline; navy; aviation; and military news and politics.
 - **Acronyms (23 groups, 540 entries).** Each shows the abbreviation, what the letters stand for in Russian (with stress), the English meaning, how it is said aloud and sometimes a note. Groups: forces and agencies, posts and clipped words (комбат, замполит), written rank abbreviations, formations, small arms, ammunition and mines, vehicles, artillery and rockets, GRAU-index designations (2С19, 9К720), air defence and the S-300/S-400 family, aviation and drones, design-bureau prefixes (Су, МиГ, Ту) and aircraft designations, tank and APC designations, navy, communications and EW, logistics and training, CBRN and medical, staff and documents, international organisations and treaties (НАТО, ОДКБ, ШОС, ДНЯО, ДСНВ), news and conflict terms, and history (ВОВ, РККА, НКВД).
 - **Readings.** Letters are spelled by name (БМП is бэ-эм-пэ). Acronyms read as words (ЗИП, НАТО, ОМОН) and equipment designations (С-300 is эс-триста) carry an explicit reading. The speaker button speaks the reading, with hyphens turned into spaces.
-- **Study.** Each topic has *Words* (every term, with a speaker and a known tick), *Cards* (flip cards; "Got it" marks a term known, "Again" sends it to the back) and *Quiz* (ten questions, Russian to English and back, distractors from the same topic; unknown terms are asked first). The acronym screen has a searchable reference and a quiz (abbreviation to meaning, expansion to abbreviation, meaning to abbreviation). A search box on the main screen looks across everything in Russian (with or without stress marks, ё or е) or English.
-- **XP (`XpRules.militaryQuiz`, `militaryCard`).** A right answer on a term still being learned pays 3, on one already known pays 1; 5 more for finishing and 5 for a perfect quiz. "Got it" on a new card pays 2 and on a known one nothing. XP counts towards the daily goal and streak, is logged with source `military`, and keeps the counters `military_quizzes` and `military_terms_learned`. No trophies use them yet. "Known" is stored in SharedPreferences (`military_known`, a list of short hashes of the Russian and English), so no database change was needed.
+- **Study.** Each topic has *Words* (every term, with a speaker and a known tick), *Cards* (spaced repetition, see below) and *Quiz* (ten questions, Russian to English and back, distractors from the same topic; unknown terms are asked first). The acronym screen has a searchable reference and a quiz (abbreviation to meaning, expansion to abbreviation, meaning to abbreviation). A search box on the main screen looks across everything in Russian (with or without stress marks, ё or е) or English.
+- **XP (`XpRules.militaryQuiz`, `militaryCard`).** A right answer on a term still being learned pays 3, on one already known pays 1; 5 more for finishing and 5 for a perfect quiz. Flashcards in the military section pay the same as any flashcard (see the main flashcards). XP counts towards the daily goal and streak, is logged with source `military`, and keeps the counters `military_quizzes` and `military_terms_learned`. No trophies use them yet. "Known" is stored in SharedPreferences (`military_known`, a list of short hashes of the Russian and English), so no database change was needed.
 - **What is and is not verified.** The earlier Russian lessons were built with Wiktionary-verified tooling; this section could not be, because Wiktionary was unreachable when it was written. Stress marks come from the author's reference knowledge and are checked by `tools/military/build_ru_military.py` for consistency only: every polysyllabic word must carry a mark, a mark must sit on a vowel, and where the same word already appears with a mark in the Russian deck or lessons the two must agree. Nothing was checked by a native speaker. Entries that could be wrong include some technical terms and compound adjectives; the deck itself spells бросок and жилой differently from standard dictionaries, which the builder overrides. Acronym expansions were included only where the author was confident, and the news glosses are neutral: "special military operation" is shown as the official Russian term, and ДНР and ЛНР as self-declared entities. Slang (двухсотый, дембель) is marked as slang. The section is vocabulary only; it contains no instructions for making weapons.
+- **Spaced repetition (v2.18).** The *Cards* tab of every topic, a *Cards* tab on the acronym screen, and **Study everything** on the main military screen (every word and acronym in one deck, about 4,900 cards) all run on the same scheduler as the main flashcards: FSRS (or SM-2 if chosen in Settings), the four grade buttons with their intervals, learning steps inside the session, sounds, the Settings target retention and the study timer. `lib/military/military_srs.dart` turns each term into a `VocabCard` (id `mil_<hash>`, the acronym ones `mil_a<hash>`) stored in the ordinary `card_state` table under the one deck id `ru_mil`, so there is **no database change**. Because the id comes from the Russian and English text, a word that is in two topics, or in a topic and in the all-military deck, is one card with one schedule. Acronym cards show the abbreviation and its reading and, on the back, the meaning and what it stands for; the speaker says the letters one by one. Military cards have **their own daily allowance of new words** (the same number as the new-cards-per-day setting, counted separately in SharedPreferences under `military_new_today`), so they do not use up the main deck's allowance, but they do count towards the day's reviews and the streak, and XP is credited to the Russian deck. The "known" tick and progress bars on the topic list follow the schedule: a card that has graduated to review counts as known, one answered Again does not. **Words you had already marked "Got it" under the old cards are not lost:** the first time a military card screen opens, each of them gets a starting review state (a four-day stability, first review spread over the next week), once, recorded under `military_srs_seeded`. Missed military cards do not feed the difficult-words bank, which is tied to the main deck.
 - **Extending it.** Each topic is a plain-text file, `tools/military/ru_mil_NN_<id>.py`, with lines of `русский | English | optional note`. Write stress as an apostrophe after the stressed vowel (`артилле'рия`); words you leave unmarked are stressed from `stress_lex.txt` (one stressed spelling per word, applied everywhere). Acronyms live in `ru_mil_acronyms.py` as `ABBR | full Russian | English | note | reading` (`~` means "said as a word"). Then run `python3 -I tools/military/build_ru_military.py --missing` to list words that still need a stress, add them to `stress_lex.txt`, run it with `--check`, and run it without flags to write `assets/military/ru_military.json` (347 KB). `python3 -I tools/military/test_data.py` runs the data checks that `test/military_test.dart` also makes.
 
 ## XP, streaks and trophies

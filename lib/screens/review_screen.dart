@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +17,7 @@ import '../progress/progress_service.dart';
 import '../progress/progress_session.dart';
 import '../srs/scheduler.dart';
 import '../srs/session_queue.dart';
+import '../srs/study_timer.dart';
 import '../theme/app_theme.dart';
 import '../ui/level_widgets.dart';
 import '../ui/session_summary.dart';
@@ -26,15 +30,50 @@ import 'settings_screen.dart';
 /// A card the learner fails goes back into the same session rather than
 /// disappearing until tomorrow — that is the whole point of the learning-step
 /// ladder in the scheduler.
+///
+/// The same screen runs the military flashcards. Those pass their own cards as
+/// [deck] (stored under their own deck id), a [title], a daily allowance of
+/// new cards through [newBudget] and [onNewIntroduced], and turn off the
+/// difficult-words bank with [trackDifficult].
 class ReviewScreen extends StatefulWidget {
-  const ReviewScreen({super.key, required this.deck});
+  const ReviewScreen({
+    super.key,
+    required this.deck,
+    this.title = 'Flashcards',
+    this.newBudget,
+    this.onNewIntroduced,
+    this.onAnswered,
+    this.trackDifficult = true,
+    this.progressDeckId,
+  });
+
   final Deck deck;
+  final String title;
+
+  /// How many more new cards may enter today (negative = no limit). When
+  /// null the deck uses the shared daily allowance from Settings.
+  final int Function()? newBudget;
+
+  /// Called after a brand-new card is answered for the first time, so the
+  /// caller can count it against its own daily allowance.
+  final VoidCallback? onNewIntroduced;
+
+  /// Called after every saved answer with the card's new schedule.
+  final Future<void> Function(ReviewItem item, Grade grade, SchedulingState after)?
+      onAnswered;
+
+  /// Whether misses feed the difficult-words bank.
+  final bool trackDifficult;
+
+  /// The deck id XP and trophies are credited to, when it differs from
+  /// [deck]'s id (military cards count toward the Russian deck).
+  final String? progressDeckId;
 
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
 }
 
-class _ReviewScreenState extends State<ReviewScreen> {
+class _ReviewScreenState extends State<ReviewScreen> with WidgetsBindingObserver {
   late final DeckRepository _repo = context.read<DeckRepository>();
   late final TtsService _tts = context.read<TtsService>();
   late final AppSettings _settings = context.read<AppSettings>();
@@ -52,6 +91,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
   int _answered = 0;
   int _startingQueueLength = 0;
 
+  // Study timer: counts only while this screen is open, the app is in front
+  // and cards are still being studied.
+  late final StudyTimer _timer =
+      StudyTimer(setting: _settings.studyTimerMinutes);
+  Timer? _ticker;
+  bool _foreground = true;
+  bool _alertOpen = false;
+
   Scheduler get _scheduler => _settings.schedulerId == 'sm2'
       ? SM2Scheduler(config: _config)
       : Fsrs(config: _config);
@@ -62,7 +109,178 @@ class _ReviewScreenState extends State<ReviewScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+  }
+
+  void _onTick() {
+    if (!mounted || _loading || _queue.isEmpty || !_foreground) return;
+    if (!_timer.enabled) return;
+    setState(_timer.tick);
+    if (_timer.consumeAlert()) _showTimeUp();
+  }
+
+  void _setTimer(int setting) {
+    _settings.studyTimerMinutes = setting;
+    setState(() => _timer.setGoal(setting));
+  }
+
+  Future<void> _showTimeUp() async {
+    if (_alertOpen || !mounted) return;
+    _alertOpen = true;
+    final text = StudyTimer.spoken(_timer.elapsedSeconds);
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Time's up"),
+        content: Text('You have studied for $text. Stop here, or keep going?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop('finish'),
+              child: const Text('Finish')),
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop('more'),
+              child: const Text('5 more minutes')),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop('on'),
+              child: const Text('Keep going')),
+        ],
+      ),
+    );
+    _alertOpen = false;
+    if (!mounted) return;
+    if (choice == 'finish') {
+      await _tts.stop();
+      if (mounted) Navigator.of(context).pop();
+    } else if (choice == 'more') {
+      setState(() => _timer.setGoal(5));
+    }
+  }
+
+  Future<void> _openTimerSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final c = ctx.lingo;
+          final t = Theme.of(ctx).textTheme;
+          Widget chip(int value) => ChoiceChip(
+                label: Text(StudyTimer.label(value)),
+                selected: _timer.setting == value,
+                onSelected: (_) {
+                  _setTimer(value);
+                  setSheet(() {});
+                },
+              );
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Study timer', style: t.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    _timer.enabled
+                        ? 'This session: ${StudyTimer.format(_timer.elapsedSeconds)}'
+                            '${_timer.hasGoal ? ' · ${StudyTimer.format(_timer.remainingSeconds!)} left' : ''}'
+                        : 'Off. Pick a length to start one.',
+                    style: t.bodyMedium?.copyWith(color: c.inkMuted),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      chip(0),
+                      chip(StudyTimer.stopwatch),
+                      for (final m in StudyTimer.presets) chip(m),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'A length counts down from the moment you choose it. '
+                    '"Stopwatch" only keeps track of how long you have studied. '
+                    'The time shown is time spent on this screen, and pauses '
+                    'while the app is in the background.',
+                    style: t.bodySmall?.copyWith(color: c.inkMuted),
+                  ),
+                  if (_timer.enabled) ...[
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () {
+                        setState(_timer.restart);
+                        setSheet(() {});
+                      },
+                      child: const Text('Restart the session clock'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// The strip under the progress bar: elapsed time and what is left of the
+  /// timer, with a button to change or turn it off.
+  Widget _timerRow(BuildContext context) {
+    final c = context.lingo;
+    final t = Theme.of(context).textTheme;
+    final label = !_timer.enabled
+        ? null
+        : _timer.hasGoal
+            ? (_timer.goalReached
+                ? '${StudyTimer.format(_timer.elapsedSeconds)} studied · time is up'
+                : '${StudyTimer.format(_timer.elapsedSeconds)} studied · '
+                    '${StudyTimer.format(_timer.remainingSeconds!)} left')
+            : '${StudyTimer.format(_timer.elapsedSeconds)} studied';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 2, 12, 0),
+      child: Row(
+        children: [
+          if (label != null)
+            Expanded(
+              child: Text(
+                label,
+                style: t.labelMedium?.copyWith(
+                  color: _timer.goalReached ? c.caution : c.inkMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            )
+          else
+            const Spacer(),
+          IconButton(
+            tooltip: _timer.enabled ? 'Study timer' : 'Set a study timer',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              _timer.enabled ? Icons.timer : Icons.timer_outlined,
+              size: 20,
+              color: _timer.enabled ? c.accent : c.inkMuted,
+            ),
+            onPressed: _openTimerSheet,
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -72,8 +290,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final extra = _settings.difficultExtraCards;
     final queue = await _repo.buildQueue(
       widget.deck,
-      focusIds: extra > 0 ? _difficult.bankIds(widget.deck.id) : const {},
-      extraFocus: extra,
+      focusIds: widget.trackDifficult && extra > 0
+          ? _difficult.bankIds(widget.deck.id)
+          : const {},
+      extraFocus: widget.trackDifficult ? extra : 0,
+      newBudget: widget.newBudget?.call(),
     );
     if (!mounted) return;
     setState(() {
@@ -168,22 +389,28 @@ class _ReviewScreenState extends State<ReviewScreen> {
       scheduler: _scheduler,
       thinkingTime: thinking,
       at: now,
+      // A deck with its own daily allowance counts new cards itself.
+      countNew: widget.newBudget == null,
     );
+    if (wasNew) widget.onNewIntroduced?.call();
+    await widget.onAnswered?.call(item, grade, newState);
 
     // The answer is saved, so it counts: XP, the streak and trophies.
     _session.add(_progress.record(ProgressEvent.review(
       grade: grade,
       wasNew: wasNew,
-      deckId: widget.deck.id,
+      deckId: widget.progressDeckId ?? widget.deck.id,
     )));
 
     // "Again" is a miss; Hard, Good and Easy all mean the word was recalled.
-    final trouble = _difficult.record(
-      deckId: widget.deck.id,
-      cardId: item.card.id,
-      correct: grade != Grade.again,
-      source: AnswerSource.flashcard,
-    );
+    final trouble = widget.trackDifficult
+        ? _difficult.record(
+            deckId: widget.deck.id,
+            cardId: item.card.id,
+            correct: grade != Grade.again,
+            source: AnswerSource.flashcard,
+          )
+        : TroubleEvent.none;
 
     if (!mounted) return;
     _announceTrouble(trouble);
@@ -247,7 +474,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Flashcards')),
+        appBar: AppBar(title: Text(widget.title)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -300,7 +527,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Flashcards'),
+        title: Text(widget.title),
         actions: [
           if (_session.xp > 0)
             Center(
@@ -337,10 +564,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
               ),
             ),
 
+            _timerRow(context),
+
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
                   child: ConstrainedBox(
                     // Keeps the card a readable width on a 27" monitor
                     // instead of stretching to the full window.
@@ -397,7 +626,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Flashcards')),
+      appBar: AppBar(title: Text(widget.title)),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),
@@ -418,6 +647,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 textAlign: TextAlign.center,
                 style: text.bodyMedium?.copyWith(color: c.inkMuted, height: 1.4),
               ),
+              if (_timer.enabled && _answered > 0) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'Time studied: ${StudyTimer.spoken(_timer.elapsedSeconds)}',
+                  style: text.bodyMedium?.copyWith(color: c.inkMuted),
+                ),
+              ],
               if (_session.xp > 0) ...[
                 const SizedBox(height: 22),
                 SessionSummary(session: _session),

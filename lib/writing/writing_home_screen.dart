@@ -62,13 +62,14 @@ class _WritingHomeScreenState extends State<WritingHomeScreen> {
   bool get _isKo => widget.deck.language == 'ko';
   bool get _isRu => widget.deck.language == 'ru';
   bool get _isArabic => const {'ar', 'arz'}.contains(widget.deck.language);
+  bool get _isHindi => widget.deck.language == 'hi';
 
   /// Japanese, Korean and Russian split into two sets: kana and kanji, letters
   /// and syllables, capital and small letters.
   bool get _grouped => _isJa || _isKo || _isRu;
 
   /// Stroke-count bands help with thousands of characters, not with an alphabet.
-  bool get _banded => !(_isRu || _isArabic) && (!_grouped || !_basic);
+  bool get _banded => !(_isRu || _isArabic || _isHindi) && (!_grouped || !_basic);
   Locale get _locale => writingLocale(widget.deck.language);
 
   bool _inBasic(StrokeSet set, String ch) => _isRu
@@ -184,6 +185,10 @@ class _WritingHomeScreenState extends State<WritingHomeScreen> {
                                         'letter. Arabic is written from right to '
                                         'left, and the dots come last. Press and '
                                         'hold a tile to hear the sound.',
+                                    'hi' => 'The sound is shown above each letter. '
+                                        'Hindi hangs from a line: draw the shapes '
+                                        'first, and the headline last. Press and '
+                                        'hold a tile to hear it.',
                                     'ko' => 'The romanization is shown above each '
                                         'letter and syllable. Learn the letters '
                                         'first, then the syllable blocks the deck '

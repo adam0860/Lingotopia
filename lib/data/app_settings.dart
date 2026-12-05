@@ -36,6 +36,7 @@ class AppSettings extends ChangeNotifier {
   static const _kReadingColors = 'reading_colors';
   static const _kListenSlow = 'listen_slow';
   static const _kShowIntro = 'show_intro';
+  static const _kStudyTimer = 'study_timer_minutes';
 
   AppSkin get skin =>
       AppSkin.values[(_prefs.getInt(_kSkin) ?? AppSkin.wayfareDark.index)
@@ -57,6 +58,15 @@ class AppSettings extends ChangeNotifier {
     // -1 is the sentinel for "unlimited" — the queue builder treats any
     // value < 0 as no daily cap.
     _prefs.setInt(_kNewPerDay, v < 0 ? -1 : v.clamp(0, 9999));
+    notifyListeners();
+  }
+
+  /// The study-session timer, in minutes; 0 is off and -1 is a stopwatch with
+  /// no countdown. Remembered between sessions, so "20 minutes" stays set
+  /// until it is changed.
+  int get studyTimerMinutes => _prefs.getInt(_kStudyTimer) ?? 0;
+  set studyTimerMinutes(int v) {
+    _prefs.setInt(_kStudyTimer, v < 0 ? -1 : v.clamp(0, 600));
     notifyListeners();
   }
 

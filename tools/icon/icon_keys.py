@@ -15,5 +15,8 @@ VARIANTS = [
     ("sw",  "sw_core",  "Ng’", "Swahili"),
     ("tr",  "tr_core",  "Ş",   "Turkish"),
     ("pt",  "pt_core",  "Ã",   "Portuguese"),
+    ("de",  "de_core",  "ß",   "German"),
+    ("fa",  "fa_core",  "پ",   "Persian (Farsi)"),
+    ("hi",  "hi_core",  "अ",   "Hindi"),
 ]
 DEFAULT_GLYPH = "文A"

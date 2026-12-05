@@ -113,7 +113,7 @@ def rdp(pts, eps):
     return [pts[0], pts[-1]]
 
 
-def trace(skel, min_spur=16):
+def trace(skel, min_spur=16, ltr=False):
     """Walk a skeleton (bool array) into strokes of (x, y) pixel points."""
     pix = {(int(y), int(x)) for y, x in zip(*np.where(skel))}
     if not pix:
@@ -174,7 +174,8 @@ def trace(skel, min_spur=16):
     strokes = []
 
     def score(p):
-        return p[1] * 1.0 - p[0] * 0.25
+        # where a stroke starts: Arabic from the right, other scripts (ltr) from the left
+        return (-p[1] if ltr else p[1]) * 1.0 - p[0] * 0.25
 
     def start_node(avail):
         ends = [rep[p] for p in nodes if deg[p] == 1]

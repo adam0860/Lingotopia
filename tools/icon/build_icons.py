@@ -33,7 +33,10 @@ TEXT_RE = re.compile(r"<text\b[^>]*>.*?</text>", re.S)
 def svg_with_glyph(glyph):
     n = len(glyph)
     size = 84 if n >= 2 else 112
-    font = "DejaVu Sans" if re.search(r"[A-Za-zЀ-ӿ؀-ۿÀ-ɏ’]", glyph) else "Noto Sans CJK SC"
+    if re.search(r"[ऀ-ॿ]", glyph):
+        font = "FreeSans, FreeSerif"  # Devanagari: DejaVu and Noto CJK have none
+    else:
+        font = "DejaVu Sans" if re.search(r"[A-Za-zЀ-ӿ؀-ۿÀ-ɏ’]", glyph) else "Noto Sans CJK SC"
     text = (f'<text x="685" y="{322 if n >= 2 else 335}" font-family="{font}, Noto Sans CJK SC, sans-serif" font-weight="700" '
             f'font-size="{size}" fill="#fff" text-anchor="middle">{glyph}</text>')
     assert TEXT_RE.search(FG_SVG), "icon_fg.svg has no <text> element"

@@ -86,6 +86,7 @@ class DeckRepository {
     DateTime? at,
     Set<String> focusIds = const {},
     int extraFocus = 0,
+    int? newBudget,
   }) async {
     final now = at ?? DateTime.now();
     final states = await _statesFor(deck.id);
@@ -120,10 +121,17 @@ class DeckRepository {
     learning.sort((a, b) => a.state.due!.compareTo(b.state.due!));
     fresh.sort((a, b) => a.card.rank.compareTo(b.card.rank));
 
-    final introducedToday = await _newIntroducedToday(now);
-    final budget = newCardsPerDay < 0
-        ? fresh.length // -1 sentinel = unlimited
-        : (newCardsPerDay - introducedToday).clamp(0, fresh.length);
+    // [newBudget] lets a caller with its own daily allowance (the military
+    // section) say how many new cards may still enter; negative = unlimited.
+    final int budget;
+    if (newBudget != null) {
+      budget = newBudget < 0 ? fresh.length : newBudget.clamp(0, fresh.length);
+    } else {
+      final introducedToday = await _newIntroducedToday(now);
+      budget = newCardsPerDay < 0
+          ? fresh.length // -1 sentinel = unlimited
+          : (newCardsPerDay - introducedToday).clamp(0, fresh.length);
+    }
 
     if (focusIds.isEmpty) {
       return [...review, ...learning, ...fresh.take(budget)];
@@ -162,6 +170,7 @@ class DeckRepository {
     required Scheduler scheduler,
     Duration thinkingTime = Duration.zero,
     DateTime? at,
+    bool countNew = true,
   }) async {
     final now = at ?? DateTime.now();
     final before = item.state;
@@ -191,7 +200,7 @@ class DeckRepository {
         'duration_ms': thinkingTime.inMilliseconds,
       });
 
-      final wasNew = before.phase == CardPhase.newCard ? 1 : 0;
+      final wasNew = countNew && before.phase == CardPhase.newCard ? 1 : 0;
       await txn.rawInsert(
         '''
         INSERT INTO daily_activity (day, reviews_done, new_introduced, seconds_spent)
@@ -254,6 +263,70 @@ class DeckRepository {
       whereArgs: [_dayKey(at ?? DateTime.now())],
     );
     return rows.isEmpty ? 0 : (rows.first['reviews_done'] as int?) ?? 0;
+  }
+
+  /// Counts for a subset of a deck's cards (a military section, say), using
+  /// the same rules as [stats] but over only [cards].
+  Future<DeckStats> statsFor(String deckId, Iterable<VocabCard> cards,
+      {DateTime? at}) async {
+    final now = at ?? DateTime.now();
+    final states = await _statesFor(deckId);
+    var total = 0, fresh = 0, learning = 0, due = 0;
+    for (final c in cards) {
+      total++;
+      final s = states[c.id];
+      if (s == null) {
+        fresh++;
+        continue;
+      }
+      final isDue = s.due != null && !s.due!.isAfter(now);
+      if (!isDue) continue;
+      if (s.phase == CardPhase.learning || s.phase == CardPhase.relearning) {
+        learning++;
+      } else if (s.phase == CardPhase.review) {
+        due++;
+      }
+    }
+    return DeckStats(
+        total: total, newCards: fresh, learning: learning, dueForReview: due);
+  }
+
+  /// Gives cards the learner already knows a starting review state, so moving
+  /// to spaced repetition does not make them start over. Cards that already
+  /// have a state are left alone. Returns how many were written.
+  Future<int> seedReviewStates({
+    required String deckId,
+    required Iterable<String> cardIds,
+    DateTime? at,
+    int spreadDays = 7,
+  }) async {
+    final now = at ?? DateTime.now();
+    final have = await _statesFor(deckId);
+    final batch = _db.batch();
+    var n = 0;
+    for (final id in cardIds) {
+      if (have.containsKey(id)) continue;
+      // Spread first reviews over the next week so they do not all fall due
+      // on one day.
+      final offset = 1 + (id.hashCode.abs() % spreadDays);
+      final state = SchedulingState.fresh.copyWith(
+        phase: CardPhase.review,
+        stability: 4,
+        difficulty: 5,
+        due: now.add(Duration(days: offset)),
+        lastReview: now,
+        reps: 1,
+        intervalDays: 4,
+      );
+      batch.insert(
+        'card_state',
+        {'card_id': id, 'deck_id': deckId, ...state.toMap()},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+      n++;
+    }
+    if (n > 0) await batch.commit(noResult: true);
+    return n;
   }
 
   /// Every card's state, for the deck browser.

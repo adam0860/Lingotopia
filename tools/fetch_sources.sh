@@ -23,6 +23,11 @@
 #   OpenSubtitles pt_br list   hermitdave/FrequencyWords, CC BY-SA 4.0
 #   Wiktionary pt-en           Vuizur export, CC BY-SA 3.0
 #   Wiktionary tr-en           Vuizur export, CC BY-SA 3.0
+#   Wiktionary de-en, fa-en, hi-en   Vuizur export, CC BY-SA 3.0
+#   OpenSubtitles de, fa lists hermitdave/FrequencyWords, CC BY-SA 4.0
+#   german-nouns (noun gender) gambolputty, CC BY-SA 4.0
+#   Open Multilingual Wordnet (Persian) + Princeton WordNet 3.0, via NLTK data
+#                              Persian WordNet: free to use; WordNet: Princeton licence
 #
 # Usage:  bash tools/fetch_sources.sh
 
@@ -180,3 +185,59 @@ get "$HELSINKI/eng-tur/test.txt" "tr/eng-tur-test.txt"
 get "${HELSINKI%/test}/dev/eng-tur/dev.txt" "tr/eng-tur-dev.txt"
 # The Turkish generator needs the Zeyrek analyser (a Zemberek port) and wordfreq:
 #   pip install zeyrek wordfreq
+
+# ---- German, Persian and Hindi ------------------------------------------------
+# One generator (tools/generate_deck_new.py) builds all three. Needs: pip install wordfreq
+echo "German"
+DE="$DEST/de"
+mkdir -p "$DE"
+get "$VUIZUR/German-English%20Wiktionary%20dictionary.tsv" "de/de_en.tsv"
+get "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/de/de_full.txt" "de/subtitles_de_full.txt"
+# Noun genders (used so that every German noun card carries its article).
+get "https://raw.githubusercontent.com/gambolputty/german-nouns/main/german_nouns/nouns.csv" "de/nouns.csv"
+# Tatoeba dev + test splits: German is the SOURCE column (deu-eng), like Arabic above.
+get "${HELSINKI}/deu-eng/test.txt" "de/deu-eng-test.txt"
+get "${HELSINKI%/test}/dev/deu-eng/dev.txt" "de/deu-eng-dev.txt"
+
+echo "Persian"
+FA="$DEST/fa"
+mkdir -p "$FA"
+get "$VUIZUR/Persian-English%20Wiktionary%20dictionary.tsv" "fa/fa_en.tsv"
+get "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/fa/fa_full.txt" "fa/subtitles_fa_full.txt"
+get "$HELSINKI/eng-fas/test.txt" "fa/eng-fas-test.txt"
+get "${HELSINKI%/test}/dev/eng-fas/dev.txt" "fa/eng-fas-dev.txt"
+# The Persian tail (about 2,600 of the last words) takes glosses from the Persian WordNet
+# (Open Multilingual Wordnet) joined to the English Princeton WordNet 3.0. Both come from the
+# NLTK data packages; the generator wants omw/fas/wn-data-fas.tab and omw/wordnet/data.*
+OMW="$DEST/omw"
+if [ -s "$OMW/fas/wn-data-fas.tab" ] && [ -s "$OMW/wordnet/data.noun" ]; then
+  echo "  have omw/fas, omw/wordnet"
+else
+  echo "  fetching Persian WordNet and Princeton WordNet (NLTK data)"
+  mkdir -p "$OMW"
+  NLTK="https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora"
+  TMP="$(mktemp -d)"
+  curl -fsSL --retry 3 "$NLTK/omw-1.4.zip" -o "$TMP/omw.zip"
+  curl -fsSL --retry 3 "$NLTK/wordnet.zip" -o "$TMP/wordnet.zip"
+  python3 - "$TMP" "$OMW" <<'PY'
+import sys, zipfile, shutil, os
+tmp, omw = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(os.path.join(tmp, "omw.zip")) as z:
+    z.extractall(tmp)
+with zipfile.ZipFile(os.path.join(tmp, "wordnet.zip")) as z:
+    z.extractall(tmp)
+for src, dst in ((os.path.join(tmp, "omw-1.4", "fas"), os.path.join(omw, "fas")),
+                 (os.path.join(tmp, "wordnet"), os.path.join(omw, "wordnet"))):
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+PY
+  rm -rf "$TMP"
+fi
+
+echo "Hindi"
+HI="$DEST/hi"
+mkdir -p "$HI"
+get "$VUIZUR/Hindi-English%20Wiktionary%20dictionary.tsv" "hi/hi_en.tsv"
+# Hindi frequency comes from wordfreq alone (no subtitle list is used).
+get "$HELSINKI/eng-hin/test.txt" "hi/eng-hin-test.txt"
+get "${HELSINKI%/test}/dev/eng-hin/dev.txt" "hi/eng-hin-dev.txt"

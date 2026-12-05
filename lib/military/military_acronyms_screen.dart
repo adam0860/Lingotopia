@@ -4,6 +4,8 @@ import '../data/models.dart';
 import '../theme/app_theme.dart';
 import 'military_models.dart';
 import 'military_quiz.dart';
+import 'military_srs.dart';
+import 'military_study.dart';
 import 'military_widgets.dart';
 
 /// Every acronym with what it stands for, what it means and how it is said,
@@ -31,16 +33,25 @@ class _MilitaryAcronymsScreenState extends State<MilitaryAcronymsScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Acronyms'),
-          bottom: const TabBar(tabs: [Tab(text: 'Reference'), Tab(text: 'Quiz')]),
+          bottom: const TabBar(
+              tabs: [Tab(text: 'Reference'), Tab(text: 'Cards'), Tab(text: 'Quiz')]),
         ),
         body: SafeArea(
           child: TabBarView(
             children: [
               _reference(context),
+              MilStudyPanel(
+                milDeck: MilitarySrs.acronymDeck(widget.data, widget.deck),
+                realDeck: widget.deck,
+                title: 'Acronyms',
+                intro: 'Spaced-repetition flashcards for the acronyms. The front '
+                    'is the abbreviation, the back is its meaning and what it '
+                    'stands for.',
+              ),
               MilQuizView(
                 deckId: widget.deck.id,
                 build: (repo) =>

@@ -431,6 +431,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         'pt' => 'olá',
                         'ar' || 'arz' => 'مرحبا',
                         'tr' => 'merhaba',
+                        'de' => 'hallo',
+                        'fa' => 'سلام',
+                        'hi' => 'नमस्ते',
                         _ => 'hello',
                       };
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -547,6 +550,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         'ar' => 'ar-SA',
         'arz' => 'ar-EG',
         'tr' => 'tr-TR',
+        'de' => 'de-DE',
+        'fa' => 'fa-IR',
+        'hi' => 'hi-IN',
         _ => '$language-${language.toUpperCase()}',
       };
 
