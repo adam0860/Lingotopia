@@ -8,6 +8,7 @@ import '../games/match/match_lobby_screen.dart';
 import '../games/recall/recall_lobby_screen.dart';
 import '../games/rally/rally_lobby_screen.dart';
 import '../theme/app_theme.dart';
+import '../town/town_lobby_screen.dart';
 import '../ui/action_tile.dart';
 
 /// The Games tab. Every game earns XP, counts for the streak and has its own
@@ -36,6 +37,19 @@ class GamesScreen extends StatelessWidget {
                 Text('Play to earn XP, keep your streak and unlock trophies.',
                     style: text.bodySmall),
                 const SizedBox(height: 18),
+                ActionTile(
+                  icon: Icons.location_city_outlined,
+                  title: 'Lingo Town',
+                  subtitle: 'Walk around a little town: talk to people, shop, work, '
+                      'make friends and furnish a house. Russian, Spanish, Arabic and Japanese.',
+                  color: c.success,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => TownLobbyScreen(deck: deck),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 ActionTile(
                   icon: Icons.stairs_outlined,
                   title: LadderRules.title,

@@ -16,6 +16,7 @@ enum ProgressSource {
   reading,
   writing,
   military,
+  town,
 }
 
 /// One thing the learner did that is worth XP and moves some counters.
@@ -159,6 +160,20 @@ class ProgressEvent {
         xp: XpRules.militaryCard(known: false),
         deckId: deckId,
         increments: {'military_terms_learned': 1},
+      );
+
+  /// What the learner earned in Lingo Town since the last report. [counters]
+  /// are named tallies (words learned, questions answered, jobs done ...).
+  factory ProgressEvent.town({
+    required int xp,
+    required Map<String, int> counters,
+    required String deckId,
+  }) =>
+      ProgressEvent(
+        source: ProgressSource.town,
+        xp: xp,
+        deckId: deckId,
+        increments: counters,
       );
 
   /// The prizes at the two safe havens of Lingo Ladder.

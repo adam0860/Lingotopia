@@ -35,14 +35,12 @@ class _ChooseStep extends _Step {
     required this.choices,
     required this.onPick,
     this.mob,
-    this.speakAsk = true,
   });
 
   final Line? ask;
   final List<PromptChoice> choices;
   final void Function(int index) onPick;
   final Mob? mob;
-  final bool speakAsk;
 }
 
 /// Something that happens between two lines.
@@ -107,6 +105,12 @@ class TownEngine extends ChangeNotifier {
   /// Friendship points that make somebody a friend, and the hearts shown.
   static const int friendAt = 6;
   static int heartsFor(int points) => min(5, points ~/ 2);
+
+  @override
+  void dispose() {
+    frame.dispose();
+    super.dispose();
+  }
 
   // ------------------------------------------------------------------ hooks
   void Function(String text, String id)? onSpeak;
@@ -190,7 +194,6 @@ class TownEngine extends ChangeNotifier {
   Dir _sitDir = Dir.down;
   double _autoTimer = 0;
   double _saveTimer = 0;
-  double _transition = 0;
   int _fadeDir = 0;
   PortalDef? _portal;
   QuizQuestion? _quizNow;
@@ -567,8 +570,6 @@ class TownEngine extends ChangeNotifier {
   }
 
   // ================================================================== maps
-
-  static const List<String> _carSprites = ['car_red', 'car_blue', 'car_yellow'];
 
   /// Builds [id] and puts the player at ([x], [y]).
   void _enterMap(String id, int x, int y, Dir dir, {required bool announce}) {

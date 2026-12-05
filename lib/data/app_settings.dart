@@ -37,6 +37,10 @@ class AppSettings extends ChangeNotifier {
   static const _kListenSlow = 'listen_slow';
   static const _kShowIntro = 'show_intro';
   static const _kStudyTimer = 'study_timer_minutes';
+  static const _kTownAssist = 'town_assist';
+  static const _kTownQuiz = 'town_quiz';
+  static const _kTownZoom = 'town_zoom';
+  static const _kTownReading = 'town_reading';
 
   AppSkin get skin =>
       AppSkin.values[(_prefs.getInt(_kSkin) ?? AppSkin.wayfareDark.index)
@@ -64,6 +68,35 @@ class AppSettings extends ChangeNotifier {
   /// The study-session timer, in minutes; 0 is off and -1 is a stopwatch with
   /// no countdown. Remembered between sessions, so "20 minutes" stays set
   /// until it is changed.
+  /// Lingo Town: how much English to show (0 always, 1 only what is not
+  /// known yet, 2 on request, 3 never).
+  int get townAssist => _prefs.getInt(_kTownAssist) ?? 1;
+  set townAssist(int v) {
+    if (v == townAssist) return;
+    _prefs.setInt(_kTownAssist, v);
+  }
+
+  /// Lingo Town: how often it asks a question (0 off, 1 rare, 2 regular, 3 often).
+  int get townQuiz => _prefs.getInt(_kTownQuiz) ?? 2;
+  set townQuiz(int v) {
+    if (v == townQuiz) return;
+    _prefs.setInt(_kTownQuiz, v);
+  }
+
+  /// Lingo Town: 0 small, 1 medium, 2 large.
+  int get townZoom => _prefs.getInt(_kTownZoom) ?? 1;
+  set townZoom(int v) {
+    if (v == townZoom) return;
+    _prefs.setInt(_kTownZoom, v);
+  }
+
+  /// Lingo Town: kana readings above Japanese words.
+  bool get townReading => _prefs.getBool(_kTownReading) ?? true;
+  set townReading(bool v) {
+    if (v == townReading) return;
+    _prefs.setBool(_kTownReading, v);
+  }
+
   int get studyTimerMinutes => _prefs.getInt(_kStudyTimer) ?? 0;
   set studyTimerMinutes(int v) {
     _prefs.setInt(_kStudyTimer, v < 0 ? -1 : v.clamp(0, 600));

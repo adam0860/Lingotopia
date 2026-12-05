@@ -89,7 +89,7 @@ extension TownTalk on TownEngine {
     final ask = s.ask;
     if (ask != null) {
       _hear(ask);
-      if (s.speakAsk) _speak(ask);
+      _speak(ask);
     }
     _changed();
   }

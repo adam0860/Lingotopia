@@ -54,6 +54,7 @@ flutter:
     - assets/military/
     - assets/readings/
     - assets/sfx/
+    - assets/town/
     - assets/writing/
   # Fonts are OPTIONAL and commented out by default so the project builds on a
   # clean checkout. Flutter treats a declared-but-missing font file as a hard
