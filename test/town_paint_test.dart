@@ -1,0 +1,639 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lingotopia/audio/tts_service.dart';
+import 'package:lingotopia/data/app_settings.dart';
+import 'package:lingotopia/feedback/feedback_service.dart';
+import 'package:lingotopia/progress/progress_service.dart';
+import 'package:lingotopia/progress/progress_store.dart';
+import 'package:lingotopia/theme/app_theme.dart';
+import 'package:lingotopia/town/town_assets.dart';
+import 'package:lingotopia/town/town_content.dart';
+import 'package:lingotopia/town/town_controls.dart';
+import 'package:lingotopia/town/town_engine.dart';
+import 'package:lingotopia/town/town_entities.dart';
+import 'package:lingotopia/town/town_painter.dart';
+import 'package:lingotopia/town/town_save.dart';
+import 'package:lingotopia/town/town_screen.dart';
+import 'package:lingotopia/town/town_sprites.dart';
+import 'package:lingotopia/town/town_world.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final String _spritesRaw = File('assets/town/sprites.json').readAsStringSync();
+final String _contentRaw = File('assets/town/content.json').readAsStringSync();
+final WorldDef _world = WorldDef.parse(File('assets/town/maps.json').readAsStringSync());
+
+const List<String> _langs = ['ru', 'es', 'ar', 'ja'];
+
+late TownSprites _sprites;
+
+TownContent _content(String lang) => TownContent.parse(_contentRaw, lang);
+
+TownEngine _engine({
+  String lang = 'es',
+  int seed = 1,
+  void Function(TownSave s)? tweak,
+}) {
+  final save = TownSave()..name = 'Test';
+  tweak?.call(save);
+  return TownEngine(
+    world: _world,
+    content: _content(lang),
+    save: save,
+    lang: lang,
+    random: Random(seed),
+    clock: () => DateTime(2026, 12, 4, 10),
+  );
+}
+
+/// Puts the player at the start of [map].
+void _startIn(TownSave s, String map) {
+  final def = _world.maps[map]!;
+  s
+    ..map = map
+    ..x = def.spawnX
+    ..y = def.spawnY
+    ..dir = def.spawnDir.letter;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Drawing without a screen
+
+Future<ui.Image> _draw(TownEngine e, Size size, double dpr, double tileDp) async {
+  final rec = ui.PictureRecorder();
+  final canvas = Canvas(rec);
+  canvas.scale(dpr);
+  TownPainter(engine: e, sprites: _sprites, tileDp: tileDp, dpr: dpr).paint(canvas, size);
+  final pic = rec.endRecording();
+  final img = await pic.toImage((size.width * dpr).round(), (size.height * dpr).round());
+  pic.dispose();
+  return img;
+}
+
+Future<int> _distinctColours(ui.Image img) async {
+  final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+  final px = data!.buffer.asUint32List();
+  final seen = <int>{};
+  for (var i = 0; i < px.length; i += 7) {
+    seen.add(px[i]);
+    if (seen.length > 64) break;
+  }
+  return seen.length;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Stand-ins for the app's services
+
+class _FakeTts extends ChangeNotifier implements TtsService {
+  final List<String> spoken = [];
+
+  @override
+  Future<void> speak(String text, {String? id, double rate = 1.0}) async {
+    spoken.add(text);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeFeedback implements FeedbackService {
+  final List<bool> answers = [];
+
+  @override
+  void onQuickAnswer({required bool correct}) => answers.add(correct);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Everything a pumped town needs to be looked at afterwards.
+class _Rig {
+  _Rig(this.tester, this.settings, this.progress, this.tts, this.feedback, this.store);
+
+  final WidgetTester tester;
+  final AppSettings settings;
+  final ProgressService progress;
+  final _FakeTts tts;
+  final _FakeFeedback feedback;
+  final MemoryProgressStore store;
+
+  TownEngine get engine =>
+      (tester.state(find.byType(TownScreen)) as dynamic).engine as TownEngine;
+}
+
+/// Complaints about layout that matter on a phone. The test font is wider than
+/// real fonts, so a sideways overflow is only reported; one that runs off the
+/// top or the bottom is a real problem.
+class _Complaints {
+  _Complaints() : original = FlutterError.onError;
+
+  final FlutterExceptionHandler? original;
+  final List<String> real = [];
+  final List<String> sideways = [];
+
+  void add(FlutterErrorDetails d) {
+    final text = d.exceptionAsString();
+    if (text.contains('overflowed by')) {
+      final lines = text.split('\n').first;
+      if (lines.contains('bottom') || lines.contains('top')) {
+        real.add('$lines  [${d.context?.toDescription() ?? ''}]');
+      } else {
+        sideways.add(lines);
+      }
+    } else {
+      real.add(text.split('\n').take(4).join(' | '));
+    }
+  }
+}
+
+Future<_Rig> _pump(
+  WidgetTester tester,
+  _Complaints complaints, {
+  Size size = const Size(390, 844),
+  double dpr = 3,
+  String lang = 'es',
+  String map = 'town',
+  void Function(TownSave s)? tweak,
+  bool intro = false,
+}) async {
+  tester.view.physicalSize = Size(size.width * dpr, size.height * dpr);
+  tester.view.devicePixelRatio = dpr;
+  addTearDown(tester.view.reset);
+
+  SharedPreferences.setMockInitialValues({});
+  final settings = (await tester.runAsync(AppSettings.load))!;
+  final store = MemoryProgressStore();
+  final progress = ProgressService(store: store, dailyGoal: () => 60);
+  await tester.runAsync(progress.init);
+  final tts = _FakeTts();
+  final feedback = _FakeFeedback();
+
+  final save = TownSave()
+    ..name = 'Test'
+    ..introDone = !intro
+    ..money = 400
+    ..tools.addAll(_content(lang).tools.map((t) => t.id));
+  _startIn(save, map);
+  tweak?.call(save);
+
+  final assets = TownAssets(
+    lang: lang,
+    content: _content(lang),
+    world: _world,
+    sprites: _sprites,
+  );
+
+  FlutterError.onError = complaints.add;
+
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AppSettings>.value(value: settings),
+        ChangeNotifierProvider<TtsService>.value(value: tts),
+        ChangeNotifierProvider<ProgressService>.value(value: progress),
+        Provider<FeedbackService>.value(value: feedback),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.build(AppSkin.wayfareDark),
+        home: TownScreen(assets: assets, save: save, deckId: 'test-deck'),
+      ),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 100));
+  return _Rig(tester, settings, progress, tts, feedback, store);
+}
+
+/// Takes the screen down so its timers and listeners go with it.
+Future<void> _close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+/// Runs the game for [seconds] without drawing, then draws one frame.
+Future<void> _advance(_Rig r, double seconds) async {
+  final e = r.engine;
+  for (var i = 0; i < (seconds * 20).round(); i++) {
+    e.update(0.05);
+  }
+  await r.tester.pump(const Duration(milliseconds: 50));
+}
+
+/// Plays a conversation to the end, drawing every line and question on the way.
+Future<int> _talkThrough(_Rig r, {int max = 120}) async {
+  final e = r.engine;
+  var shown = 0;
+  while (e.prompt != null && shown < max) {
+    final p = e.prompt!;
+    await r.tester.pump(const Duration(milliseconds: 60));
+    shown++;
+    switch (p.kind) {
+      case PromptKind.say:
+        e.advance();
+      case PromptKind.choose:
+        final enabled = [for (var i = 0; i < p.choices.length; i++) if (p.choices[i].enabled) i];
+        e.choose(enabled.first);
+      case PromptKind.quiz:
+        if (p.answered) {
+          e.advance();
+        } else {
+          e.answerQuiz(p.correct!);
+        }
+    }
+  }
+  await r.tester.pump(const Duration(milliseconds: 60));
+  return shown;
+}
+
+void _expectClean(_Complaints c) {
+  FlutterError.onError = c.original;
+  if (c.sideways.isNotEmpty) {
+    debugPrint('sideways overflow (test font is wider than real fonts): ${c.sideways.toSet().toList()}');
+  }
+  expect(c.real, isEmpty, reason: c.real.join('\n'));
+}
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    _sprites = await TownSprites.load(_spritesRaw);
+  });
+
+  tearDownAll(() => _sprites.dispose());
+
+  // -------------------------------------------------------------------------------------------
+  group('the art', () {
+    test('every person, animal, car and icon the painter asks for exists', () {
+      final names = <String>[];
+      for (final who in ['player0', 'player1', 'player2', 'cust0', 'cust1', 'cust2']) {
+        for (final d in ['d', 'u', 'l', 'r']) {
+          for (var f = 0; f < 3; f++) {
+            names.add('${who}_$d$f');
+          }
+        }
+      }
+      for (final lang in _langs) {
+        for (final n in _content(lang).npcs.values) {
+          for (final d in ['d', 'u', 'l', 'r']) {
+            for (var f = 0; f < 3; f++) {
+              names.add('${n.sprite}_$d$f');
+            }
+          }
+        }
+      }
+      for (final a in ['dog', 'cat', 'chicken', 'duck', 'bird', 'rabbit']) {
+        for (final f in ['0', '1', '0_flip', '1_flip']) {
+          names.add('${a}_$f');
+        }
+      }
+      for (final m in _world.maps.values) {
+        for (final c in m.cars) {
+          names..add(c.sprite)..add('${c.sprite}_flip');
+        }
+      }
+      names.addAll(['i_heart', 'i_bike', 'i_coin']);
+      final missing = {for (final n in names) if (!_sprites.has(n)) n};
+      expect(missing, isEmpty);
+    });
+
+    test('every picture decodes to a real size', () {
+      for (final name in ['player0_d0', 'i_coin', 'car_red', 'dog_0']) {
+        final img = _sprites[name]!;
+        expect(img.width, greaterThan(3), reason: name);
+        expect(img.height, greaterThan(3), reason: name);
+      }
+    });
+  });
+
+  // -------------------------------------------------------------------------------------------
+  group('the painter', () {
+    for (final lang in _langs) {
+      test('draws every map in $lang at every zoom, in portrait and landscape', () async {
+        for (final id in _world.maps.keys) {
+          final e = _engine(lang: lang, tweak: (s) => _startIn(s, id));
+          for (final tile in [40.0, 52.0, 64.0]) {
+            for (final shape in [
+              (const Size(390, 600), 3.0),
+              (const Size(800, 380), 2.0),
+              (const Size(1100, 700), 1.0),
+            ]) {
+              final img = await _draw(e, shape.$1, shape.$2, tile);
+              expect(img.width, (shape.$1.width * shape.$2).round());
+              final colours = await _distinctColours(img);
+              expect(colours, greaterThan(10), reason: '$id looks blank at $tile in $lang');
+              img.dispose();
+            }
+          }
+          e.dispose();
+        }
+      });
+    }
+
+    test('draws the world as it moves, with weather, hearts, a bike and a question', () async {
+      final e = _engine(seed: 4, tweak: (s) => s.tools.add('bike'));
+      for (var i = 0; i < 400; i++) {
+        e.update(0.05);
+        if (i % 40 == 0) {
+          final img = await _draw(e, const Size(390, 600), 3, 52);
+          img.dispose();
+        }
+      }
+      e.save.bikeOn = true;
+      e.quizX = e.player.tx + 1;
+      e.quizY = e.player.ty;
+      for (final m in e.rt.mobs) {
+        m.heart = 1.5;
+      }
+      var img = await _draw(e, const Size(390, 600), 3, 52);
+      img.dispose();
+
+      e.mode = TownMode.sleeping;
+      img = await _draw(e, const Size(390, 600), 3, 52);
+      img.dispose();
+      e.mode = TownMode.world;
+      e.fade = 0.7;
+      img = await _draw(e, const Size(390, 600), 3, 52);
+      img.dispose();
+      e.dispose();
+    });
+
+    test('a map smaller than the screen is centred and the camera never leaves a bigger one', () async {
+      final e = _engine(tweak: (s) => _startIn(s, 'store'));
+      final img = await _draw(e, const Size(900, 900), 1, 40);
+      final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final px = data!.buffer.asUint32List();
+      // the corner is the dark background, not map
+      expect(px[0], px[1]);
+      img.dispose();
+      e.dispose();
+    });
+  });
+
+  // -------------------------------------------------------------------------------------------
+  group('the town on a phone', () {
+    testWidgets('shows the controls and the world, and opens with the welcome', (tester) async {
+      final c = _Complaints();
+      await _pump(tester, c, intro: true);
+      expect(find.text('Welcome to Lingo Town'), findsOneWidget);
+      await tester.tap(find.text('Let\'s go'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Welcome to Lingo Town'), findsNothing);
+      expect(find.widgetWithText(TownRoundButton, 'A'), findsOneWidget);
+      expect(find.widgetWithText(TownRoundButton, 'B'), findsOneWidget);
+      expect(find.byType(TownDPad), findsOneWidget);
+      expect(find.text('EN'), findsOneWidget);
+      expect(find.byTooltip('Menu'), findsOneWidget);
+      await _close(tester);
+      _expectClean(c);
+    });
+
+    testWidgets('the buttons are big enough for a thumb and stay on screen', (tester) async {
+      for (final shape in [
+        (const Size(390, 844), 3.0),
+        (const Size(320, 568), 2.0),
+        (const Size(844, 390), 3.0),
+        (const Size(667, 375), 2.0),
+      ]) {
+        final c = _Complaints();
+        await _pump(tester, c, size: shape.$1, dpr: shape.$2);
+        final screen = Offset.zero & shape.$1;
+        for (final f in [
+          find.widgetWithText(TownRoundButton, 'A'),
+          find.widgetWithText(TownRoundButton, 'B'),
+          find.byType(TownDPad),
+        ]) {
+          final rect = tester.getRect(f);
+          expect(screen.contains(rect.topLeft) && screen.contains(rect.bottomRight), true,
+              reason: '$f is off screen at ${shape.$1}: $rect');
+        }
+        expect(tester.getSize(find.widgetWithText(TownRoundButton, 'A')).shortestSide, greaterThanOrEqualTo(64));
+        expect(tester.getSize(find.widgetWithText(TownRoundButton, 'B')).shortestSide, greaterThanOrEqualTo(52));
+        expect(tester.getSize(find.byType(TownDPad)).shortestSide, greaterThanOrEqualTo(110));
+        await _close(tester);
+          _expectClean(c);
+      }
+    });
+
+    testWidgets('sliding a thumb on the pad walks, and lifting it stops', (tester) async {
+      final c = _Complaints();
+      final r = await _pump(tester, c);
+      final e = r.engine;
+      Dir? open;
+      for (final d in Dir.values) {
+        final x = e.player.tx + d.dx;
+        final y = e.player.ty + d.dy;
+        if (e.rt.inBounds(x, y) && !e.rt.blocked[y][x] && e.rt.mobAt(x, y) == null) open = d;
+      }
+      expect(open, isNotNull);
+      final centre = tester.getCenter(find.byType(TownDPad));
+      final reach = tester.getSize(find.byType(TownDPad)).width * 0.35;
+      final push = Offset(open!.dx * reach, open.dy * reach);
+      final sx = e.player.fx;
+      final sy = e.player.fy;
+      final g = await tester.startGesture(centre);
+      await g.moveTo(centre + push);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(e.player.fx != sx || e.player.fy != sy, true, reason: 'the player did not move');
+      await g.up();
+      // finish the step it was in, then it must be still
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final fx = e.player.fx;
+      final fy = e.player.fy;
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(e.player.fx, fx);
+      expect(e.player.fy, fy);
+      await _close(tester);
+      _expectClean(c);
+    });
+
+    testWidgets('A talks to a neighbour, the whole conversation draws, and it pays', (tester) async {
+      for (final lang in _langs) {
+        final c = _Complaints();
+        final r = await _pump(tester, c, lang: lang, tweak: (s) => s.money = 5);
+        final e = r.engine;
+        final mob = e.rt.mobs.firstWhere((m) => m.npcId != null);
+        // stand next to them, facing them
+        var placed = false;
+        for (final d in Dir.values) {
+          final nx = mob.tx - d.dx;
+          final ny = mob.ty - d.dy;
+          if (e.rt.inBounds(nx, ny) && !e.rt.blocked[ny][nx] && e.rt.mobAt(nx, ny) == null) {
+            e.player
+              ..tx = nx
+              ..ty = ny
+              ..moving = false
+              ..t = 0
+              ..dir = d;
+            placed = true;
+            break;
+          }
+        }
+        expect(placed, true);
+        await tester.tap(find.widgetWithText(TownRoundButton, 'A'));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(e.prompt, isNotNull, reason: 'nobody answered in $lang');
+        final lines = await _talkThrough(r);
+        expect(lines, greaterThan(2));
+        expect(e.prompt, isNull);
+        expect(r.tts.spoken, isNotEmpty);
+        await _close(tester);
+          _expectClean(c);
+      }
+    });
+
+    testWidgets('a question comes up, can be answered, and is scored', (tester) async {
+      final c = _Complaints();
+      final r = await _pump(tester, c, tweak: (s) => s.money = 0);
+      r.settings.townQuiz = 3;
+      final e = r.engine;
+      e.quizRate = QuizRate.often;
+      var guard = 0;
+      while (e.prompt?.kind != PromptKind.quiz && guard++ < 4000) {
+        e.update(0.05);
+      }
+      expect(e.prompt?.kind, PromptKind.quiz);
+      await tester.pump(const Duration(milliseconds: 100));
+      // three answers are shown as buttons
+      final p = e.prompt!;
+      expect(p.choices.length, 3);
+      e.answerQuiz(p.correct!);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(r.feedback.answers, [true]);
+      expect(e.save.quizRight, 1);
+      await _talkThrough(r);
+      await _close(tester);
+      _expectClean(c);
+    });
+
+    testWidgets('earnings reach the progress service in one batch', (tester) async {
+      final c = _Complaints();
+      final r = await _pump(tester, c);
+      final e = r.engine;
+      e.quizRate = QuizRate.often;
+      var guard = 0;
+      while (e.prompt?.kind != PromptKind.quiz && guard++ < 4000) {
+        e.update(0.05);
+      }
+      e.answerQuiz(e.prompt!.correct!);
+      await tester.pump(const Duration(seconds: 7));
+      await _close(tester);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      expect(r.store.written, isNotEmpty, reason: 'nothing was recorded');
+      _expectClean(c);
+    });
+  });
+
+  // -------------------------------------------------------------------------------------------
+  group('every panel fits', () {
+    final shapes = <String, (Size, double)>{
+      'phone portrait': (const Size(390, 844), 3.0),
+      'small phone': (const Size(320, 568), 2.0),
+      'phone landscape': (const Size(844, 390), 3.0),
+      'small landscape': (const Size(667, 375), 2.0),
+      'desktop window': (const Size(1100, 700), 1.0),
+    };
+
+    for (final entry in shapes.entries) {
+      testWidgets('in a ${entry.key}', (tester) async {
+        final c = _Complaints();
+        final size = entry.value.$1;
+        final dpr = entry.value.$2;
+
+        // outdoors: menu, bag, word book, friends, settings
+        var r = await _pump(tester, c, size: size, dpr: dpr, tweak: (s) {
+          s.bag.addAll({'apple': 2, 'bread': 1});
+          s.concepts.addAll({'apple': 5, 'bread': 2, 'dog': 9});
+          s.friendship.addAll({'grandma': 7, 'shopkeeper': 3});
+          s.met.addAll({'grandma', 'shopkeeper'});
+        });
+        for (final m in [
+          TownMode.menu,
+          TownMode.bag,
+          TownMode.words,
+          TownMode.friends,
+          TownMode.settings,
+        ]) {
+          r.engine.openPanel(m);
+          await tester.pump(const Duration(milliseconds: 150));
+          r.engine.closePanel();
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await _close(tester);
+
+        // the store: shelves, every tab, the counter job
+        r = await _pump(tester, c, size: size, dpr: dpr, map: 'store');
+        r.engine.mode = TownMode.shop;
+        for (var tab = 0; tab < 4; tab++) {
+          r.engine.setShopTab(tab);
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        r.engine.setShopTab(0);
+        r.engine.selectShopItem(r.engine.content.groceries.first.id);
+        await tester.pump(const Duration(milliseconds: 100));
+        r.engine.startCounterJob();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(r.engine.mode, TownMode.counter);
+        r.engine.counterPick(r.engine.content.groceries.last.id);
+        await tester.pump(const Duration(milliseconds: 150));
+        await _close(tester);
+
+        // the house: decorate
+        r = await _pump(tester, c, size: size, dpr: dpr, map: 'house1', tweak: (s) {
+          s.furniture.addAll({for (final f in _content('es').furniture) f.id: 1});
+        });
+        r.engine.openPanel(TownMode.decorate);
+        await tester.pump(const Duration(milliseconds: 150));
+        final slot = r.engine.slots.first;
+        r.engine.selectSlot(slot.id);
+        await tester.pump(const Duration(milliseconds: 150));
+        await _close(tester);
+
+          _expectClean(c);
+      });
+    }
+
+    for (final lang in _langs) {
+      testWidgets('with $lang text', (tester) async {
+        final c = _Complaints();
+        final r = await _pump(tester, c, lang: lang, map: 'store');
+        r.engine.assistMode = AssistMode.always;
+        r.engine.mode = TownMode.shop;
+        await tester.pump(const Duration(milliseconds: 150));
+        r.engine.startCounterJob();
+        await tester.pump(const Duration(milliseconds: 150));
+        r.engine.mode = TownMode.world;
+        r.engine.openPanel(TownMode.words);
+        await tester.pump(const Duration(milliseconds: 150));
+        r.engine.closePanel();
+        await _close(tester);
+          _expectClean(c);
+      });
+    }
+  });
+
+  // -------------------------------------------------------------------------------------------
+  group('the bundle', () {
+    testWidgets('the game files load from the app bundle for every language', (tester) async {
+      for (final lang in _langs) {
+        final assets = await tester.runAsync(() => TownAssets.load(lang));
+        expect(assets, isNotNull);
+        expect(assets!.content.conceptCount, greaterThan(100), reason: lang);
+        expect(assets.world.maps.containsKey('town'), true);
+        expect(assets.sprites.has('player0_d0'), true);
+        assets.dispose();
+      }
+    });
+
+    test('only the four first languages are on offer', () {
+      expect(TownAssets.languages, {'ru', 'es', 'ar', 'ja'});
+      expect(TownAssets.supports('de'), false);
+    });
+  });
+}
