@@ -518,6 +518,7 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
           },
           onReset: _confirmReset,
         ),
+      TownMode.plan => TownPlanPanel(engine: engine, sprites: sprites),
       TownMode.decorate => TownDecoratePanel(engine: engine, sprites: sprites),
       _ => const SizedBox.shrink(),
     };

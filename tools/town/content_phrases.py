@@ -39,7 +39,6 @@ friends_now | We are friends now! | Тепе'рь мы друзья'! | ¡Ahora 
 gift_prompt | This is for you. | Э'то вам. | Esto es para ti. | هَذَا لَك. | これをどうぞ。 |
 gift_thanks | Thank you very much! How kind. | Большо'е спаси'бо! Как ми'ло. | ¡Muchas gracias! Qué amable. | شُكْرًا جَزِيلًا! مَا أَلْطَفَك. | ありがとう！やさしいですね。 |
 # quiz
-q_doing | What are we doing right now? | Что мы сейча'с де'лаем? | ¿Qué estamos haciendo ahora? | مَاذَا نَفْعَلُ الآن؟ | 今、何をしていますか。 | いま、なにをしていますか。
 q_where | Where are we? | Где мы? | ¿Dónde estamos? | أَيْنَ نَحْنُ؟ | ここはどこですか。 |
 q_what | What is this? | Что э'то? | ¿Qué es esto? | مَا هَذَا؟ | これは何ですか。 | これはなんですか。
 q_color | What color is this? | Како'го э'то цве'та? | ¿De qué color es esto? | مَا لَوْنُ هَذَا؟ | これは何色ですか。 | これはなんいろですか。
@@ -48,18 +47,6 @@ q_heard | What did you hear? | Что вы услы'шали? | ¿Qué has oído
 q_howmuch | How much is this? | Ско'лько э'то сто'ит? | ¿Cuánto cuesta esto? | كَمْ سِعْرُ هَذَا؟ | これはいくらですか。 |
 fb_right | Correct! | Пра'вильно! | ¡Correcto! | صَحِيح! | 正解です！ | せいかいです！
 fb_wrong | Not quite. | Не совсе'м. | No exactamente. | لَيْسَ تَمَامًا. | おしい！ |
-act_walk | We are walking. | Мы идём. | Estamos caminando. | نَحْنُ نَمْشِي. | 歩いています。 | あるいています。
-act_cross | We are crossing the street. | Мы перехо'дим у'лицу. | Estamos cruzando la calle. | نَحْنُ نَعْبُرُ الشَّارِع. | 道を渡っています。 | みちをわたっています。
-act_stand | We are standing. | Мы стои'м. | Estamos de pie. | نَحْنُ وَاقِفُون. | 立っています。 | たっています。
-act_sit | We are sitting. | Мы сиди'м. | Estamos sentados. | نَحْنُ جَالِسُون. | 座っています。 | すわっています。
-act_sleep | We are sleeping. | Мы спим. | Estamos durmiendo. | نَحْنُ نَائِمُون. | 寝ています。 | ねています。
-act_fish | We are fishing. | Мы лови'м ры'бу. | Estamos pescando. | نَحْنُ نَصْطَادُ السَّمَك. | 魚を釣っています。 | さかなをつっています。
-act_sweep | We are sweeping. | Мы подмета'ем. | Estamos barriendo. | نَحْنُ نَكْنُسُ. | 掃いています。 | はいています。
-act_water | We are watering the flowers. | Мы полива'ем цветы'. | Estamos regando las flores. | نَحْنُ نَسْقِي الزُّهُور. | 花に水をやっています。 | はなにみずをやっています。
-act_shop | We are shopping. | Мы де'лаем поку'пки. | Estamos de compras. | نَحْنُ نَتَسَوَّق. | 買い物をしています。 | かいものをしています。
-act_talk | We are talking. | Мы разгова'риваем. | Estamos hablando. | نَحْنُ نَتَحَدَّث. | 話しています。 | はなしています。
-act_bike | We are riding a bike. | Мы е'дем на велосипе'де. | Estamos montando en bicicleta. | نَحْنُ نَرْكَبُ الدَّرَّاجَة. | 自転車に乗っています。 | じてんしゃにのっています。
-act_pet | We are petting an animal. | Мы гла'дим живо'тное. | Estamos acariciando a un animal. | نَحْنُ نُدَاعِبُ حَيَوَانًا. | 動物をなでています。 | どうぶつをなでています。
 where_home | We are at home. | Мы до'ма. | Estamos en casa. | نَحْنُ فِي البَيْت. | ここは家です。 | ここはいえです。
 where_kitchen | We are in the kitchen. | Мы на ку'хне. | Estamos en la cocina. | نَحْنُ فِي المَطْبَخ. | ここはキッチンです。 |
 where_living_room | We are in the living room. | Мы в гости'ной. | Estamos en la sala. | نَحْنُ فِي غُرْفَة الجُلُوس. | ここはリビングです。 |

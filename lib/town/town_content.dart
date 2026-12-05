@@ -149,6 +149,8 @@ class TownContent {
     required this.topics,
     required this.idle,
     required this.actions,
+    required this.acts,
+    required this.teach,
     required this.zones,
     required this.flowers,
     required this.join,
@@ -170,7 +172,16 @@ class TownContent {
 
   /// action id -> phrase id ("walk" -> "act_walk")
   final Map<String, String> actions;
+
+  /// activity id -> the places and objects it has its own sentences for
+  final Map<String, List<String>> acts;
+
+  /// The activities in the order the game teaches them.
+  final List<String> teach;
   final Map<String, ZoneInfo> zones;
+
+  /// Which forms to use for the speaker: {masculine/feminine}.
+  bool female = false;
 
   /// flower colour -> noun phrase ("the red flowers")
   final Map<String, Line> flowers;
@@ -299,6 +310,8 @@ class TownContent {
       topics: topics,
       idle: (j['idle'] as List).cast<String>(),
       actions: (j['actions'] as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String)),
+      acts: (j['acts'] as Map<String, dynamic>).map((k, v) => MapEntry(k, (v as List).cast<String>())),
+      teach: (j['teach'] as List).cast<String>(),
       zones: zones,
       flowers: flowers,
       join: ((j['join'] as Map<String, dynamic>)[lang] as String?) ?? ' ',
@@ -334,11 +347,23 @@ class TownContent {
         reading: forOrder && c.order != c.text ? '' : c.reading, en: c.en, id: id);
   }
 
+  static final RegExp _gender = RegExp(r'\{([^{}/]*)/([^{}/]*)\}');
+
+  bool hasPhrase(String id) => phrases.containsKey(id);
+
+  /// "I am walking" ([tense] act), "I walked" (past) or "I am going to walk" (will), for an activity,
+  /// optionally at a place; null when there is no such sentence.
+  Line? actLine(String tense, String act, {String? place}) {
+    final id = place == null ? '${tense}_$act' : '${tense}_$act@$place';
+    return phrases.containsKey(id) ? phrase(id) : null;
+  }
+
   Line phrase(String id, {Map<String, Line> subs = const {}}) {
     final p = phrases[id];
     if (p == null) return Line(id, en: id, id: id);
-    var t = p.text;
-    var r = p.reading.isEmpty ? p.text : p.reading;
+    final base = p.text.replaceAllMapped(_gender, (m) => female ? m[2]! : m[1]!);
+    var t = base;
+    var r = p.reading.isEmpty ? base : p.reading;
     var e = p.en;
     subs.forEach((k, v) {
       t = t.replaceAll('{$k}', v.text);

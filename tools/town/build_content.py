@@ -16,6 +16,8 @@ import content_talk as T
 import content_words as W
 import economy as E
 import numwords
+import content_verbs as V
+import verbs_build as VB
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "assets", "town", "content.json")
@@ -57,6 +59,10 @@ def build():
     concepts = W.parse_words()
     by_id = {c["id"]: c for c in concepts}
     phrases = parse_phrases()
+    verb_phrases, acts = VB.build()
+    for pid, p in verb_phrases.items():
+        assert pid not in phrases, "duplicate phrase " + pid
+        phrases[pid] = p
 
     # Russian order forms for "I'd like ..."
     for c in concepts:
@@ -123,7 +129,9 @@ def build():
         "npcs": npcs,
         "topics": T.TOPICS,
         "idle": T.IDLE,
-        "actions": T.ACTIONS,
+        "actions": {a: "act_" + a for a in acts},
+        "acts": acts,
+        "teach": V.TEACHING_ORDER,
         "zones": {z: {"concept": c, "where": w} for z, (c, w) in T.ZONES.items()},
         "join": P.ORD_JOIN,
         "money": money,
@@ -180,11 +188,16 @@ def check(doc, sprites):
     # Russian stress: a word of two or more vowels (outside a placeholder) should carry a mark
     vow = "аеёиоуыэюяАЕЁИОУЫЭЮЯ"
     for pid, p in ph.items():
-        for w in re.findall(r"[Ѐ-ӿ́]+", PLACE.sub("", p["t"]["ru"])):
-            if "ё" in w or "Ё" in w or ACUTE in w:
-                continue
-            if sum(1 for ch in w if ch in vow) >= 2:
-                errs.append("phrase %s: no stress on %r" % (pid, w))
+        for female in (False, True):
+            ru = VB.expand_gender(p["t"]["ru"], female)
+            for w in re.findall(r"[Ѐ-ӿ́]+", PLACE.sub("", ru)):
+                if "ё" in w or "Ё" in w or ACUTE in w:
+                    continue
+                if sum(1 for ch in w if ch in vow) >= 2:
+                    errs.append("phrase %s: no stress on %r" % (pid, w))
+        for l in LANGS:
+            if "{" in PLACE.sub("", p["t"][l]).replace("{", "", 0) and not VB.GENDER.search(p["t"][l]):
+                errs.append("phrase %s: stray brace in %s" % (pid, l))
 
     for sprite_ref in ():
         pass
@@ -230,6 +243,17 @@ def check(doc, sprites):
         has(pid, "idle")
     for a, pid in doc["actions"].items():
         has(pid, "action " + a)
+        has("past_" + a, "action " + a)
+        has("will_" + a, "action " + a)
+        for place in doc["acts"].get(a, []):
+            for pre in ("act", "past", "will"):
+                has("%s_%s@%s" % (pre, a, place), "place " + place)
+    for a in doc["teach"]:
+        if a not in doc["actions"]:
+            errs.append("teaching order: unknown act " + a)
+    for a in doc["actions"]:
+        if a not in doc["teach"]:
+            errs.append("act %s is not in the teaching order" % a)
     for z, d in doc["zones"].items():
         has(d["where"], "zone " + z)
         if d["concept"] not in cid:
@@ -237,7 +261,7 @@ def check(doc, sprites):
 
     # fixed phrases the engine asks for by name
     for pid in ("hello", "bye", "thanks", "huh", "fb_right", "fb_wrong", "q_doing", "q_where", "q_what", "q_color",
-                "q_who", "q_heard", "q_howmuch", "shop_welcome", "shop_want_this", "shop_price", "shop_confirm",
+                "q_who", "q_heard", "q_howmuch", "q_did", "q_didtoday", "q_will", "q_plan", "plan_title", "plan_done", "plan_step", "shop_welcome", "shop_want_this", "shop_price", "shop_confirm",
                 "yes_please", "no_thanks", "shop_here", "shop_poor", "shop_thanks", "shop_sell_prompt", "shop_pay",
                 "shop_nothing", "already_have", "need_broom", "need_can", "need_rod", "job_pay", "job_tomorrow",
                 "sweep_offer", "sweep_done", "water_offer", "water_good", "water_wrong", "water_done", "fish_wait",

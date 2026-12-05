@@ -3,11 +3,17 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'town_srs.dart';
+
 /// Everything about one learner's town in one language.
 class TownSave {
   TownSave();
 
   String name = 'Alex';
+
+  /// Which forms to say about oneself where the language has them (Russian past tense, Spanish and
+  /// Arabic "sitting").
+  bool female = false;
 
   /// Which of the three characters (player0, player1, player2).
   int look = 0;
@@ -47,6 +53,21 @@ class TownSave {
   final Map<String, int> phrases = {};
   final Set<String> seenZones = {};
 
+  /// When each question is next due (see [TownSrs]).
+  final TownSrs srs = TownSrs();
+
+  /// Activity id -> times done, for good.
+  final Map<String, int> done = {};
+
+  /// Activities done on the current game day.
+  final Set<String> todayDone = {};
+
+  /// The day's plan: activity ids, and the ones already done.
+  List<String> plan = [];
+  final Set<String> planDone = {};
+  int planDay = 0;
+  bool planBonus = false;
+
   /// Game days. A new one starts when the real date changes and when you sleep.
   int day = 1;
   String dayKey = '';
@@ -73,6 +94,7 @@ class TownSave {
   Map<String, dynamic> toJson() => {
         'v': 1,
         'name': name,
+        'female': female,
         'look': look,
         'map': map,
         'x': x,
@@ -93,6 +115,13 @@ class TownSave {
         'concepts': concepts,
         'phrases': phrases,
         'seenZones': seenZones.toList(),
+        'srs': srs.toJson(),
+        'done': done,
+        'todayDone': todayDone.toList(),
+        'plan': plan,
+        'planDone': planDone.toList(),
+        'planDay': planDay,
+        'planBonus': planBonus,
         'day': day,
         'dayKey': dayKey,
         'swept': swept,
@@ -125,6 +154,7 @@ class TownSave {
   static TownSave fromJson(Map<String, dynamic> j) {
     final s = TownSave();
     s.name = (j['name'] as String?) ?? s.name;
+    s.female = (j['female'] as bool?) ?? false;
     s.look = min(2, max(0, (j['look'] as num?)?.toInt() ?? 0));
     s.map = (j['map'] as String?) ?? s.map;
     s.x = (j['x'] as num?)?.toInt() ?? s.x;
@@ -148,6 +178,13 @@ class TownSave {
     s.concepts.addAll(_ints(j['concepts']));
     s.phrases.addAll(_ints(j['phrases']));
     s.seenZones.addAll(_strings(j['seenZones']));
+    s.srs.load(j['srs']);
+    s.done.addAll(_ints(j['done']));
+    s.todayDone.addAll(_strings(j['todayDone']));
+    s.plan = (j['plan'] is List) ? (j['plan'] as List).map((e) => e.toString()).toList() : <String>[];
+    s.planDone.addAll(_strings(j['planDone']));
+    s.planDay = (j['planDay'] as num?)?.toInt() ?? 0;
+    s.planBonus = (j['planBonus'] as bool?) ?? false;
     s.day = (j['day'] as num?)?.toInt() ?? 1;
     s.dayKey = (j['dayKey'] as String?) ?? '';
     s.swept = (j['swept'] as num?)?.toInt() ?? 0;

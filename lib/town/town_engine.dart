@@ -7,10 +7,12 @@ import 'town_content.dart';
 import 'town_entities.dart';
 import 'town_quiz.dart';
 import 'town_save.dart';
+import 'town_srs.dart';
 import 'town_world.dart';
 
 part 'town_talk.dart';
 part 'town_play.dart';
+part 'town_plan.dart';
 
 // ---------------------------------------------------------------------------------------------
 // Conversation script steps
@@ -80,8 +82,16 @@ class TownEngine extends ChangeNotifier {
     DateTime Function()? clock,
   })  : rng = random ?? Random(),
         _clock = clock ?? DateTime.now {
-    _quiz = QuizMaker(content, rng, score: (id) => save.concepts[id] ?? 0);
+    content.female = save.female;
+    _quiz = QuizMaker(
+      content,
+      rng,
+      score: (id) => save.concepts[id] ?? 0,
+      weight: (key) => save.srs.weight(key, _nowMs),
+      box: (key) => save.srs.box(key),
+    );
     _rollDay();
+    _ensurePlan();
     final start = Dir.fromLetter(save.dir);
     player = Mover(save.x, save.y, start);
     _enterMap(save.map, save.x, save.y, start, announce: false);
@@ -101,6 +111,14 @@ class TownEngine extends ChangeNotifier {
   bool showReading = true;
 
   TownAssist get assist => TownAssist(assistMode);
+
+  /// Which forms the learner says about themselves.
+  void setFemale(bool v) {
+    save.female = v;
+    content.female = v;
+    _dirty();
+    _changed();
+  }
 
   /// Friendship points that make somebody a friend, and the hearts shown.
   static const int friendAt = 6;
@@ -142,6 +160,9 @@ class TownEngine extends ChangeNotifier {
 
   /// "Correct!" or "Not quite." after a question is answered.
   Line? quizFeedback;
+
+  /// The last activity done, for "what did you just do?".
+  DoneAct? lastDone;
 
   /// 0 clear, 1 black: portals fade the screen.
   double fade = 0;
@@ -195,6 +216,17 @@ class TownEngine extends ChangeNotifier {
   String? _afterKey;
   double _afterDelay = 0;
   double _sinceMoved = 9;
+  int _stepsWalked = 0;
+  bool _crossing = false;
+
+  /// What the learner last sat on, petted or watered: the keys of the place sentences.
+  String? _seatKey;
+  String? _petKey;
+  String? _waterKey;
+
+  /// The activity of a thing just used ("read", "piano" ...) while its animation lasts.
+  String? _doVerb;
+  double _doCooldown = 0;
   double _orderDelay = 0;
   double _dayCheck = 0;
   Dir _sitDir = Dir.down;
@@ -352,6 +384,7 @@ class TownEngine extends ChangeNotifier {
     _tickFishing(dt);
     _tickAuto(dt);
     _tickQuiz(dt);
+    _tickSteps();
     _tickOrder(dt);
     _tickDay(dt);
     _tickSave(dt);
@@ -412,6 +445,7 @@ class TownEngine extends ChangeNotifier {
     }
     if (_pendingA > 0) _pendingA -= dt;
     if (_quizAfterCooldown > 0) _quizAfterCooldown -= dt;
+    if (_doCooldown > 0) _doCooldown -= dt;
   }
 
   void _tickAuto(double dt) {
@@ -535,6 +569,7 @@ class TownEngine extends ChangeNotifier {
     save.map = rt.def.id.startsWith('house') ? 'house' : rt.def.id;
     _dirty();
     _checkZone(announce: true);
+    _trackSteps();
     final portal = rt.portalAt(p.tx, p.ty);
     if (portal != null) {
       _portal = portal;
@@ -630,6 +665,8 @@ class TownEngine extends ChangeNotifier {
     player.dir = dir;
     _sitting = false;
     _fishing = null;
+    _stepsWalked = 0;
+    _crossing = false;
     if (!_outdoors) save.bikeOn = false;
     zone = '';
     _checkZone(announce: announce);
@@ -683,6 +720,8 @@ class TownEngine extends ChangeNotifier {
     save.ordersDone = 0;
     save.sweptSpots.clear();
     save.swept = 0;
+    save.todayDone.clear();
+    _ensurePlan();
   }
 
   void _tickDay(double dt) {

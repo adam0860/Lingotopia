@@ -28,6 +28,7 @@ class _TownLobbyScreenState extends State<TownLobbyScreen> {
 
   late final TextEditingController _name;
   int _look = 0;
+  bool _female = false;
 
   String get _lang => widget.deck.language;
   bool get _supported => TownAssets.supports(_lang);
@@ -94,7 +95,8 @@ class _TownLobbyScreenState extends State<TownLobbyScreen> {
     final name = _name.text.trim().isEmpty ? 'Alex' : _name.text.trim();
     final save = TownSave()
       ..name = name
-      ..look = _look;
+      ..look = _look
+      ..female = _female;
     await TownStore.save(_lang, save);
     await _open(save);
   }
@@ -259,6 +261,23 @@ class _TownLobbyScreenState extends State<TownLobbyScreen> {
                     ),
                   ),
               ],
+            ),
+            const SizedBox(height: 14),
+            Text('How you talk about yourself', style: text.titleSmall),
+            const SizedBox(height: 8),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('As a man')),
+                ButtonSegment(value: true, label: Text('As a woman')),
+              ],
+              selected: {_female},
+              onSelectionChanged: (v) => setState(() => _female = v.first),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'In Russian "I did" is different for a man and a woman, and Spanish and Arabic have '
+              'such forms too. You can change this later in Settings.',
+              style: text.bodySmall?.copyWith(color: c.inkMuted),
             ),
           ],
         ),

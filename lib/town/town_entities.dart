@@ -198,12 +198,13 @@ enum TownMode {
   words,
   friends,
   settings,
+  plan,
   decorate,
   sleeping,
 }
 
 /// What the player is doing, as the "what are we doing?" question sees it.
-enum PlayerAct { idle, walk, cross, bike, sit, sleep, fish, sweep, water, pet }
+enum PlayerAct { idle, walk, cross, bike, sit, sleep, fish, sweep, water, pet, use }
 
 enum PromptKind { say, choose, quiz }
 

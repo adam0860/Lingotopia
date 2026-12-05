@@ -177,6 +177,8 @@ class TownMenuPanel extends StatelessWidget {
               style: TextStyle(color: c.inkMuted),
             ),
           ),
+          tile(Icons.checklist_rounded, 'My day', () => engine.openPanel(TownMode.plan),
+              sub: 'Today\'s plan and what you did'),
           tile(Icons.backpack_outlined, 'Bag', () => engine.openPanel(TownMode.bag),
               sub: 'Food, fish and tools'),
           tile(Icons.menu_book_outlined, 'Word book', () => engine.openPanel(TownMode.words),
@@ -875,6 +877,89 @@ class TownFriendsPanel extends StatelessWidget {
 }
 
 // =================================================================================================
+// My day: the plan, what was done, and how the questions are going
+
+class TownPlanPanel extends StatelessWidget {
+  const TownPlanPanel({super.key, required this.engine, required this.sprites});
+
+  final TownEngine engine;
+  final TownSprites sprites;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lingo;
+    final s = engine.save;
+    final content = engine.content;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    Widget heading(String t) => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
+          child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        );
+    Widget row(Line? line, {required bool done}) {
+      if (line == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => engine.say(line),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: c.raised,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: c.hairline),
+            ),
+            child: Row(
+              children: [
+                Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: done ? const Color(0xFF3BA55D) : c.inkMuted),
+                const SizedBox(width: 12),
+                Expanded(child: _WordRow(engine: engine, line: line, size: 17)),
+                Icon(Icons.volume_up_rounded, size: 20, color: c.inkMuted),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final todayDone = [for (final a in content.teach) if (s.todayDone.contains(a)) a];
+    return TownPanelFrame(
+      title: 'My day',
+      onClose: () => engine.openPanel(TownMode.menu),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+        children: [
+          heading('Day ${s.day}'),
+          _WordRow(engine: engine, line: content.phrase('plan_title'), size: 20),
+          for (final item in engine.planItems)
+            row(content.actLine(item.done ? 'past' : 'will', item.act), done: item.done),
+          if (engine.planItems.isEmpty)
+            Text('Nothing planned yet.', style: TextStyle(color: c.inkMuted)),
+          heading('What I did today'),
+          if (todayDone.isEmpty)
+            Text('Nothing yet. Go and do something!', style: TextStyle(color: c.inkMuted)),
+          for (final a in todayDone) row(content.actLine('past', a), done: true),
+          heading('Your questions'),
+          Text(
+            '${s.srs.knownCount} known for good, ${s.srs.total - s.srs.knownCount} being learned, '
+            '${s.srs.dueCount(now)} due now.',
+            style: TextStyle(color: c.inkMuted),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'A question you answer right comes back later and later: after a minute, then five '
+            'minutes, an hour, a day, a week. A mistake brings it back soon.',
+            style: TextStyle(color: c.inkMuted, fontSize: 12.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =================================================================================================
 // Settings
 
 class TownSettingsPanel extends StatefulWidget {
@@ -950,6 +1035,26 @@ class _TownSettingsPanelState extends State<TownSettingsPanel> {
                 widget.onChanged();
               },
             ),
+          heading('You'),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('I am a man')),
+              ButtonSegment(value: true, label: Text('I am a woman')),
+            ],
+            selected: {e.save.female},
+            onSelectionChanged: (v) {
+              setState(() => e.setFemale(v.first));
+              widget.onChanged();
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Some languages say things differently about a man and a woman, such as "I did" in '
+              'Russian. This picks the forms the game uses for you.',
+              style: TextStyle(color: c.inkMuted, fontSize: 12.5),
+            ),
+          ),
           heading('Zoom'),
           SegmentedButton<int>(
             segments: const [

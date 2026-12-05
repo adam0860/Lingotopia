@@ -192,6 +192,10 @@ extension TownPlay on TownEngine {
       _water(o, act.substring(4));
       return true;
     }
+    if (act != null && act.startsWith('do:')) {
+      _doThing(o, act.substring(3));
+      return true;
+    }
     if (act != null && act.startsWith('npc:')) {
       final m = _mobWithNpc(act.substring(4));
       if (m != null) {
@@ -216,6 +220,31 @@ extension TownPlay on TownEngine {
     _checkZone(announce: true);
   }
 
+  // ------------------------------------------------------------------ things to do
+
+  /// Using something that is there to be used: read, play, cook ... The sentence for it is said aloud
+  /// ("I am reading a book"), and a little later the town asks what you just did.
+  void _doThing(ObjInst o, String verb) {
+    final line = content.actLine('act', verb);
+    if (line == null) return;
+    if (_doCooldown > 0) return;
+    _doCooldown = 2.5;
+    final c = o.kind.concept;
+    if (c != null && content.concept(c) != null) _bumpConcept(c, 1);
+    _doVerb = verb;
+    _setAct(PlayerAct.use, seconds: 4);
+    final first = !save.todayDone.contains(verb);
+    toast = Toast(line, icon: first ? 'i_coin' : null, kind: ToastKind.say, seconds: 3.4);
+    _hear(line);
+    _speak(line);
+    if (first) {
+      _earn(content.pay['do'] ?? 2);
+      _reward(1, {'town_activities': 1});
+    }
+    _afterAction(verb);
+    _changed();
+  }
+
   // ------------------------------------------------------------------ sitting and sleeping
 
   void _seatOn(ObjInst o, int fx) {
@@ -236,6 +265,7 @@ extension TownPlay on TownEngine {
     _setAct(PlayerAct.sit);
     _syncPlayer();
     final c = o.kind.concept;
+    _seatKey = c;
     if (c != null) _toastLine(content.word(c));
     _afterAction('sit');
     _changed();
@@ -291,6 +321,11 @@ extension TownPlay on TownEngine {
     _fadeDir = -1;
     _toastPhrase('nice_day');
     _reward(1);
+    _afterAction('sleep');
+    if (quizRate != QuizRate.off && save.plan.isNotEmpty) {
+      _afterKey = '*plan';
+      _afterDelay = 6.0;
+    }
     flush();
     _changed();
   }
@@ -303,6 +338,7 @@ extension TownPlay on TownEngine {
     m.heart = 1.8;
     _setAct(PlayerAct.pet, seconds: 5);
     _toastLine(content.word(m.animal!));
+    _petKey = m.animal;
     _afterAction('pet');
   }
 
@@ -378,6 +414,7 @@ extension TownPlay on TownEngine {
       seconds: 3.2,
     );
     _speak(toast!.line);
+    _waterKey = color;
     _afterAction('water');
     _changed();
   }
@@ -470,9 +507,10 @@ extension TownPlay on TownEngine {
 
   /// A short while after doing something, now and then, ask about it.
   void _afterAction(String key) {
+    _didAct(key);
     if (quizRate == QuizRate.off) return;
     if (_quizAfterCooldown > 0) return;
-    if (rng.nextDouble() > 0.4) return;
+    if (rng.nextDouble() > 0.5) return;
     _afterKey = key;
     _afterDelay = 1.6;
   }
@@ -484,7 +522,7 @@ extension TownPlay on TownEngine {
       if (_afterDelay <= 0) {
         _afterKey = null;
         if (_modeAllowsQuiz(key) && prompt == null && _fadeDir == 0 && _script.isEmpty) {
-          final q = _quiz.doing(key);
+          final q = _afterQuestion(key);
           if (q != null) {
             _quizAfterCooldown = 20;
             _openQuiz(q);
@@ -508,6 +546,8 @@ extension TownPlay on TownEngine {
   /// The action the "what are we doing?" question is about right now.
   String _currentAct() {
     if (mode == TownMode.sleeping) return 'sleep';
+    final verb = _doVerb;
+    if (verb != null && act == PlayerAct.use) return verb;
     if (_sitting) return 'sit';
     if (_fishing != null || act == PlayerAct.fish) return 'fish';
     if (act == PlayerAct.sweep) return 'sweep';
@@ -517,7 +557,7 @@ extension TownPlay on TownEngine {
     if (_sinceMoved < 1.0) {
       final g = rt.def.groundAt(player.tx, player.ty);
       if ('rlc'.contains(g)) return 'cross';
-      return save.bikeOn ? 'bike' : 'walk';
+      return _moveAct;
     }
     return 'stand';
   }
@@ -552,6 +592,8 @@ extension TownPlay on TownEngine {
       for (final m in rt.mobs)
         if (m.npcId != null && (m.tx - player.tx).abs() <= 6 && (m.ty - player.ty).abs() <= 5) m,
     ];
+    final last = lastDone;
+    final recent = (last != null && _time - last.at < 150) ? last : null;
     final weights = <QuizType, double>{
       QuizType.doing: 3,
       QuizType.where: 2,
@@ -560,6 +602,10 @@ extension TownPlay on TownEngine {
       QuizType.who: npcs.isEmpty ? 0 : 1.5,
       QuizType.heard: 2,
       QuizType.howMuch: rt.def.id == 'store' ? 2 : 0.5,
+      QuizType.did: recent == null ? 0 : 3,
+      QuizType.today: save.todayDone.isEmpty ? 0 : 1.2,
+      QuizType.plan: save.plan.isEmpty ? 0 : 1.5,
+      QuizType.will: 0,
     };
     for (var attempt = 0; attempt < 5; attempt++) {
       final total = weights.values.fold<double>(0, (a, b) => a + b);
@@ -575,7 +621,16 @@ extension TownPlay on TownEngine {
       QuizQuestion? q;
       switch (type) {
         case QuizType.doing:
-          q = _quiz.doing(_currentAct());
+          final a = _currentAct();
+          q = _quiz.doing(a, places: _placeKeys(a));
+        case QuizType.did:
+          if (recent != null) q = _quiz.did(recent.act, places: recent.places);
+        case QuizType.today:
+          q = _quiz.today(save.todayDone);
+        case QuizType.plan:
+          q = _quiz.plan(save.plan);
+        case QuizType.will:
+          break;
         case QuizType.where:
           q = _quiz.where(zone.isEmpty ? rt.def.defaultZone : zone);
         case QuizType.what:
@@ -638,6 +693,8 @@ extension TownPlay on TownEngine {
     if (i < 0 || i >= q.options.length) return;
     p.picked = i;
     final good = i == q.correct;
+    final k = q.key;
+    if (k != null) save.srs.grade(k, good, _nowMs);
     save.quizTotal++;
     if (good) {
       save.quizRight++;
