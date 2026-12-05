@@ -89,7 +89,7 @@ class QuizMaker {
   T _pick<T>(List<T> items) => items[rng.nextInt(items.length)];
 
   /// How much [key] wants asking; [concept] is used when there is no spaced repetition.
-  double _wt(String key, [String? concept]) {
+  double _w(String key, [String? concept]) {
     final w = _weight;
     if (w != null) return w(key);
     return 1.0 / (1 + max(0, _score(concept ?? key)));
