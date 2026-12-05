@@ -79,6 +79,10 @@ void main() {
               expect(c.concepts, contains(s.give), reason: '${e.key} gives ${s.give}');
               continue;
             }
+            if (s.say != null) {
+              expect(c.phrases, contains(s.say), reason: '${e.key} says ${s.say}');
+              continue;
+            }
             expect(c.phrases, contains(s.question), reason: '${e.key} question');
             expect(s.ok, isNotEmpty);
             expect(s.bad.length, greaterThanOrEqualTo(2), reason: '${e.key} needs two wrong answers');

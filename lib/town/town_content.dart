@@ -81,6 +81,7 @@ class TopicStep {
     this.reactions = const {},
     this.reactionOk,
     this.give,
+    this.say,
   });
 
   /// The NPC's question; null for a "give" step.
@@ -98,6 +99,9 @@ class TopicStep {
 
   /// An item the NPC hands over at this step.
   final String? give;
+
+  /// A sentence the NPC just says, with nothing to answer.
+  final String? say;
 }
 
 class ShopEntry {
@@ -258,6 +262,7 @@ class TownContent {
               .map((k, val) => MapEntry(k, val as String)),
           reactionOk: m['reOk'] as String?,
           give: m['give'] as String?,
+          say: m['s'] as String?,
         ));
       }
       topics[id] = steps;

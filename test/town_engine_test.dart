@@ -240,11 +240,11 @@ void main() {
       test('everyone in town can be talked to ($lang)', () {
         final ids = TownContent.parse(_contentRaw, lang).npcs.keys.toList();
         for (final id in ids) {
-          final mapId = _world.maps['town']!.npcs.any((n) => n.id == id) ? 'town' : 'store';
+          final mapDef = _world.maps.values.firstWhere((m) => m.npcs.any((n) => n.id == id));
           final e = make(lang: lang, seed: 6, tweak: (s) {
-            s.map = mapId;
-            s.x = 7;
-            s.y = 9;
+            s.map = mapDef.id;
+            s.x = mapDef.spawnX;
+            s.y = mapDef.spawnY;
           });
           final m = e.rt.mobs.firstWhere((m) => m.npcId == id);
           standBeside(e, m.tx, m.ty);

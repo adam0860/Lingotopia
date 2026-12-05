@@ -181,6 +181,12 @@ extension TownTalk on TownEngine {
       }
     }
     if (ties.isEmpty) return null;
+    // one extra topic a day, so that friendship cannot be farmed by talking over and over
+    for (final e in save.topicDay.entries) {
+      if (e.value == save.day && e.key.startsWith('$id|') && !e.key.endsWith('|howare') && !e.key.endsWith('|meet')) {
+        return null;
+      }
+    }
     // keep their own first topic first for someone you have only just met
     if (bestDay == 0 && ties.contains(id)) return id;
     best = ties[rng.nextInt(ties.length)];
@@ -227,6 +233,11 @@ extension TownTalk on TownEngine {
     final st = steps[i];
     void next() => _topicAt(m, topicId, steps, i + 1, run, done);
 
+    final say = st.say;
+    if (say != null) {
+      _insertSteps([_SayStep(_ph(say, m), mob: m), _DoStep(next)]);
+      return;
+    }
     final give = st.give;
     if (give != null) {
       _insertSteps([_DoStep(() => _giveItem(give)), _DoStep(next)]);
