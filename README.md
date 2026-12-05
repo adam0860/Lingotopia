@@ -808,9 +808,9 @@ where the only way to get anything done is in the language being learned. It is 
 (first tile) and is written for **Russian, Spanish, Arabic and Japanese**; the lobby says so for any
 other deck. Each language keeps its own town and save (`town_save_<lang>` in shared preferences).
 
-What is in it: a front yard, a street with traffic, a back yard with a pond, a store and a house that
-can be upgraded twice (three sizes), 7 people with names and conversations (9 topics, each a short
-exchange that has right and wrong replies), pets and farm animals, and 113 words with 171 spoken
+What is in it: a front yard, a street with traffic, a back yard with a pond, a store, a school, a café, a trail and a house that
+can be upgraded twice (three sizes), 14 people with names and conversations (48 topics, each a short
+exchange that has right and wrong replies), pets, farm animals and wild animals, and 304 words with over 700 spoken
 sentences (rooms, streets, furniture, food, tools, fish, animals, colours, people, numbers up to the
 prices). You can walk, sit, sleep, ride a bike, pet animals, sweep leaves, water flowers, fish, work the
 store counter (hear an order, pick the goods), shop for food, tools and furniture, sell fish, buy a
@@ -824,6 +824,49 @@ English help is a setting, not a mode: always, only for words and sentences not 
 you tap `?`, or never. The `EN` corner chip flips it on and off while you play. Kana readings for
 Japanese kanji can be hidden. Town XP goes to the app's normal XP and streak (capped at 120 a real day
 so chores cannot be farmed); the words are counted per language and shown in the word book.
+
+### Saying what you do, did and will do (v2.20)
+
+Every activity has three sentences (*I am watering the flowers*, *I watered the flowers*, *I will water
+the flowers*), written per language in `tools/town/content_verbs.py`, with 30 activities: walk, cross,
+stand, sit, sleep, talk, bike, pet, shop, fish, sweep, water, hike, read, read the news, take a photo,
+pick berries, play soccer or basketball, cook, wash, watch TV, play the piano, eat, drink, order, study,
+write, draw, sing. Once the plain sentence is known (its question has been answered right twice) the
+town asks the version with the place in it: *I am walking down the sidewalk*, *I am walking across the
+road*, *I am riding my bike on the trail*, *I am sitting on the bench*. Those variants are built in
+`verbs_build.py` from the verb and a place phrase, so one verb gives the sentence for every place it
+makes sense in.
+
+After you do something the town sometimes asks *What did you just do?* (past), earlier in the day
+*What did you do today?*, and *What are you going to do?* (future). "My day" in the menu shows three
+things to do today (picked more often from the ones you know least) and pays a coin each and a bonus
+for all three. "You" in Settings picks the man or woman forms, which change Russian past tense
+(*я гулял / я гуляла*), Spanish and Arabic adjectives and nouns.
+
+**Spaced repetition for the random questions** (`lib/town/town_srs.dart`). Every question has a key
+(`doing:walk`, `did:pet`, `where:library`, `what:globe`, `heard:bridge` ...) with a box on the same kind
+of ladder as the cards (1 minute, 5 minutes, 25 minutes, 2 hours, 8 hours, 1 day, 3 days, 1 week, 3
+weeks). A right answer moves it up a box and it waits for that long; a wrong answer moves it down two
+and brings it back in half a minute. Only due questions are asked, an overdue one is more likely, and
+new questions slow down while 14 or more are still being learned, so the number of things being learned
+at once stays small. The state is part of the town save.
+
+### The second wave of places and words (v2.20)
+
+The town is wider: a **school** (classroom with a teacher, a library with a librarian, an art and music
+room, a cafeteria, a gym, lockers in a hallway), a **café** (menu board, order a drink for 3 coins, then
+drink it), a **news stand**, a **sports field** (soccer goals, a basketball court, a coach), and a
+**trail** across a stream and a plank bridge to a lookout, with berry bushes, a lake, a forest, deer,
+squirrels and a hiker. Nine maps in all. About 190 more words (school, sport, work, nature, weather,
+drinks, food, body, clothes, transport, family, weekdays, opposites; 304 in all) are asked as "what did
+you hear?" and with the objects around you.
+
+There are 7 new people and each person now has three or more topics of their own, plus ten small-talk
+topics anyone can start (sports, work, news, school, yesterday, tomorrow, family, weather, food, free
+time). Talking to someone you know picks the topic you have had with them least recently, and one extra
+topic counts per person per day. The teacher also gives **lessons** generated from the vocabulary:
+addition, subtraction and multiplication, the days of the week (*today is Tuesday, what was yesterday?*),
+opposites, and "what do we see with?".
 
 How it is built, in the order data flows:
 

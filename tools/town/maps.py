@@ -474,7 +474,7 @@ def school():
     m.put("blackboard", 6, 1)
     m.put("f_window", 2, 1); m.put("f_window", 9, 1)
     m.put("f_desk", 3, 2)
-    m.npc("teacher", 6, 2, "d", wander=0)
+    m.npc("teacher", 5, 2, "d", wander=0)
     for x in (2, 4, 6, 8):
         m.put("school_desk", x, 4)
     m.put("globe", 10, 3)

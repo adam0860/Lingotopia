@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lingotopia/town/town_assist.dart';
 import 'package:lingotopia/town/town_content.dart';
 import 'package:lingotopia/town/town_engine.dart';
 import 'package:lingotopia/town/town_entities.dart';
@@ -16,13 +17,15 @@ const _langs = ['ru', 'es', 'ar', 'ja'];
 /// An engine standing on [mapId]'s spawn point.
 TownEngine _at(String mapId, {String lang = 'es', void Function(dynamic s)? tweak}) {
   final def = _world.maps[mapId]!;
-  return base.make(lang: lang, seed: 3, tweak: (s) {
+  final e = base.make(lang: lang, seed: 3, tweak: (s) {
     s.map = mapId;
     s.x = def.spawnX;
     s.y = def.spawnY;
     s.money = 50;
     tweak?.call(s);
   });
+  e.quizRate = QuizRate.off; // a question popping up would take the next button press
+  return e;
 }
 
 ObjInst _object(TownEngine e, String act) => e.rt.objects.firstWhere((o) => o.kind.act == act);
