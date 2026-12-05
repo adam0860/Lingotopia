@@ -26,8 +26,20 @@ path = os.path.abspath(path)
 if not os.path.exists(path):
     sys.exit(f"{path} not found. Run `flutter create --platforms=android .` first, or pass the manifest's path.")
 src = open(path, encoding="utf-8").read()
+# 0. Android 11 and later hide other apps from this one unless the manifest names them. Without this
+#    line the phone's speech engine cannot be found and every spoken word is silent (flutter_tts).
+QUERIES = """    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+    </queries>
+"""
+if "android.intent.action.TTS_SERVICE" not in src:
+    src = src.replace("<application", QUERIES + "    <application", 1)
+    print("Added the speech-engine <queries> entry.")
 if "FlutterDynamicIconPlusService" in src:
-    sys.exit("Already patched, nothing to do.")
+    open(path, "w", encoding="utf-8").write(src)
+    sys.exit("Icons already patched; only the speech-engine entry was checked.")
 
 # 1. take the launcher filter off MainActivity
 m = re.search(r"<activity\b(?:(?!</activity>).)*?android:name=\"[^\"]*MainActivity\"(?:(?!</activity>).)*</activity>", src, re.S)
