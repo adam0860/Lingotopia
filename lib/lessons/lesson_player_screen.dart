@@ -748,6 +748,9 @@ String _speakableArabic(String s) {
 final RegExp _hasLatin = RegExp(r'[A-Za-z]');
 final RegExp _hasCyrillic = RegExp(r'[\u0400-\u04FF]');
 
+/// A cell that is only a dash or a blank has nothing to say aloud.
+final RegExp _hasLetters = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
 /// Splits `нов{ый}` into plain and emphasised runs.
 List<InlineSpan> _braceSpans(String s, Color accent) {
   final spans = <InlineSpan>[];
@@ -886,7 +889,7 @@ class _LessonTableState extends State<_LessonTable> {
       );
       final speakCols = table.speakCols;
       final tappable = speakCols != null
-          ? (col != null && speakCols.contains(col) && raw.trim().isNotEmpty)
+          ? (col != null && speakCols.contains(col) && _hasLetters.hasMatch(raw))
           : (_hasCyrillic.hasMatch(raw) || hasArabic.hasMatch(raw));
       if (header || !tappable) return content;
       return InkWell(onTap: () => widget.onSpeak(raw), child: content);
