@@ -71,9 +71,13 @@ void standBeside(TownEngine e, int x, int y) {
 
 int pickChoice(TownEngine e, Prompt p, bool right) {
   TopicStep? step;
+  final shown = {for (final c in p.choices) c.line.id};
   for (final list in e.content.topics.values) {
     for (final s in list) {
-      if (s.question != null && s.question == p.line?.id) step = s;
+      // several topics ask the same question with different answers: take the one that matches
+      if (s.question != null && s.question == p.line?.id && shown.every((id) => s.ok.contains(id) || s.bad.contains(id))) {
+        step = s;
+      }
     }
   }
   final enabled = [for (var i = 0; i < p.choices.length; i++) if (p.choices[i].enabled) i];

@@ -112,7 +112,7 @@ void main() {
       for (final s in c.shops.values) {
         for (final it in s.items) {
           for (final w in c.concepts[it.id]!.text.split(RegExp(r'[ \-]'))) {
-            if (vowels.allMatches(w).length >= 2 && !w.contains("'") && !w.contains('ё')) {
+            if (vowels.allMatches(w).length >= 2 && !w.contains('\u0301') && !w.contains("'") && !w.contains('ё')) {
               fail('${it.id}: "$w" has no stress mark');
             }
           }

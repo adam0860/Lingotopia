@@ -254,8 +254,14 @@ class TownEngine extends ChangeNotifier {
 
   /// The direction held on the pad or keys; null when none.
   void setHeld(Dir? d) {
+    // after an escalator or the lift, going on the same way would take you straight back
+    if (_viaLock != null && d != _viaLock) _viaLock = null;
     _held = d;
   }
+
+  /// The direction held when an escalator or lift was taken; walking on that way is stopped at the
+  /// foot of the one you arrive beside until you let go or turn.
+  Dir? _viaLock;
 
   /// The A button: use what is in front, or go on.
   void pressA() {
@@ -439,7 +445,10 @@ class TownEngine extends ChangeNotifier {
       if (p != null) {
         _enterMap(p.to, p.tx, p.ty, p.dir, announce: true);
         final via = p.via;
-        if (via != null) _rideThrough(via);
+        if (via != null) {
+          _viaLock = _held;
+          _rideThrough(via);
+        }
       }
       _portal = null;
       _fadeDir = -1;
@@ -563,6 +572,7 @@ class TownEngine extends ChangeNotifier {
     if (!rt.inBounds(x, y) || rt.blocked[y][x]) return false;
     if (rt.mobAt(x, y) != null) return false;
     if (_carOver(x, y)) return false;
+    if (_viaLock != null && rt.portalAt(x, y)?.via != null) return false;
     return true;
   }
 
