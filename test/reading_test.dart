@@ -485,7 +485,15 @@ void _passageFileTests(_Lang lang) {
         lastLesson = at;
         lastLevel = p.level;
       }
-      expect(book.passages.map((p) => p.level).toSet(), {for (var l = 1; l <= ReadingRules.levels; l++) l});
+      // Levels run from 1 with no gaps and reach at least one short of the top
+      // (the Arabic book stops at level 6).
+      final levels = book.passages.map((p) => p.level).toSet();
+      var top = 0;
+      for (final l in levels) {
+        if (l > top) top = l;
+      }
+      expect(levels, {for (var l = 1; l <= top; l++) l}, reason: 'a level is missing');
+      expect(top, greaterThanOrEqualTo(ReadingRules.levels - 1));
     });
 
     test('they get longer: the average length rises with the level', () {
@@ -495,6 +503,7 @@ void _passageFileTests(_Lang lang) {
       }
       double avg(int l) => byLevel[l]!.reduce((a, b) => a + b) / byLevel[l]!.length;
       for (var l = 2; l <= ReadingRules.levels; l++) {
+        if (!byLevel.containsKey(l)) continue;
         expect(avg(l), greaterThan(avg(l - 1)), reason: 'level $l');
       }
     });

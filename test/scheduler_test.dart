@@ -57,7 +57,10 @@ void main() {
     test('retrievability is the target retention at t = stability', () {
       expect(Fsrs.retrievability(10, 10), closeTo(0.9, 0.001));
       expect(Fsrs.retrievability(0, 10), closeTo(1.0, 0.001));
-      expect(Fsrs.retrievability(100, 10), lessThan(0.5));
+      // The FSRS curve has a long tail: ten times the stability still leaves
+      // a little over half (0.547), so only "well under the target" is promised.
+      expect(Fsrs.retrievability(100, 10), lessThan(0.6));
+      expect(Fsrs.retrievability(100, 10), lessThan(Fsrs.retrievability(10, 10)));
     });
 
     test('a higher target retention shortens intervals', () {

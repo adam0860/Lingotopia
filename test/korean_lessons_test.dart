@@ -93,6 +93,8 @@ void main() {
         for (final t in x.tables) {
           for (final c in t.speakCols ?? const <int>[]) {
             for (final r in t.rows) {
+              // a blank cell is not spoken (the lesson screen skips it)
+              if (r[c].trim().isEmpty) continue;
               expect(hangul.hasMatch(r[c]) && !latin.hasMatch(r[c]), isTrue,
                   reason: '${l.id}: ${r[c]}');
             }

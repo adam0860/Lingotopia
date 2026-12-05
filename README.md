@@ -801,6 +801,75 @@ native reader.
 biggest gap. Russian is the one you can audit yourself; Japanese is the one
 that most needs someone who can.
 
+## Lingo Town
+
+A small top-down world in the spirit of the early handheld RPGs, with Animal-Crossing-style chores,
+where the only way to get anything done is in the language being learned. It is on the Games screen
+(first tile) and is written for **Russian, Spanish, Arabic and Japanese**; the lobby says so for any
+other deck. Each language keeps its own town and save (`town_save_<lang>` in shared preferences).
+
+What is in it: a front yard, a street with traffic, a back yard with a pond, a store and a house that
+can be upgraded twice (three sizes), 7 people with names and conversations (9 topics, each a short
+exchange that has right and wrong replies), pets and farm animals, and 113 words with 171 spoken
+sentences (rooms, streets, furniture, food, tools, fish, animals, colours, people, numbers up to the
+prices). You can walk, sit, sleep, ride a bike, pet animals, sweep leaves, water flowers, fish, work the
+store counter (hear an order, pick the goods), shop for food, tools and furniture, sell fish, buy a
+bigger house and place furniture in it. Every minute or two (adjustable, or off) the town asks a three-answer question
+("What are we doing?", "Where are we?", "What is this?", "What colour?", "Who is that?", "What did you
+hear?", "How much is it?"); right answers pay coins and raise a per-word score, wrong ones lower it.
+Words are counted as known at a score of 4 and then stop being translated in the "only what I don't
+know" mode.
+
+English help is a setting, not a mode: always, only for words and sentences not yet known, only when
+you tap `?`, or never. The `EN` corner chip flips it on and off while you play. Kana readings for
+Japanese kanji can be hidden. Town XP goes to the app's normal XP and streak (capped at 120 a real day
+so chores cannot be farmed); the words are counted per language and shown in the word book.
+
+How it is built, in the order data flows:
+
+```
+tools/town/*.py        the sources: art (palette-string pixel art), words and sentences in four
+                       languages, conversation topics, map layouts, the economy
+python3 tools/town/build_sprites.py     -> assets/town/sprites.json   (~150 KB for all art)
+python3 tools/town/build_content.py     -> assets/town/content.json   (checks every id and phrase)
+python3 tools/town/build_maps.py        -> assets/town/maps.json      (checks every tile is reachable)
+lib/town/              the engine (no widgets), the painter, the controls and the panels
+```
+
+The art is stored as small palette strings and drawn into images at start-up, with right-facing
+people, left-facing animals and westbound cars mirrored in code, so the whole game adds about
+250 KB to the app. It is drawn at whole-number scale with no smoothing so the pixels stay crisp at
+any phone density. Adding a language means adding its column to the `content_*.py` files and its
+code to `TownAssets.languages`; nothing else changes.
+
+On a phone in portrait the world is on top and the controls below: a pad you slide a thumb around
+(so turning a corner needs no lifting), `A` (talk or use what is in front of you) and `B` (menu or
+back). Question boxes take the controls' room while they are open. On its side the controls float over
+the world, the pad hides while something is being said, and the camera lifts the player clear of
+the answers. Keyboard: arrows or WASD, `E`/Space/Enter for A, Esc/Q/Backspace for B, 1-4 pick an answer.
+
+What has and has not been checked, plainly:
+
+- `flutter analyze` is clean for the game, and `test/town_data_test.dart`, `test/town_engine_test.dart`
+  and `test/town_paint_test.dart` run in CI (`.github/workflows/check.yml`, every branch except
+  `main`). They load the real JSON and check every sprite, map, portal, phrase, price and topic;
+  play the engine headlessly (walking, talking, shopping, jobs, fishing, questions, days, saving,
+  and a 20,000-step random-play soak in Russian and Japanese); draw every map at three zoom levels in
+  all four languages; and pump the real screen at phone sizes, portrait and landscape, checking that
+  buttons are thumb-sized and on screen, that no panel overflows vertically, and that questions never
+  cover the player or the controls. The text in those layout tests uses Roboto where the Flutter SDK
+  has it, which is close to Android but not identical.
+- **The game has not been played on a real device by anyone.** Feel (how fast the player walks, how
+  big the pad is under a real thumb, how the pixel art looks on your screen), sound timing and
+  anything that needs eyes are untested. Expect to find rough edges.
+- **No sentence has been checked by a native speaker.** The words and sentences were written, not
+  taken from a corpus. Russian is the one you can audit yourself; Japanese, Arabic and the
+  conversation sentences generally most need a native reader. Arabic is written with full
+  vowels but has no transliteration. Japanese shows kana for words with kanji.
+- The art is generated, not hand-drawn. It is consistent and readable but plain.
+- Sound uses the app's existing speech engine, so quality and availability follow the voices on
+  the device (see Audio).
+
 ## Answer feedback
 
 When you pick an answer the app responds at once, in three ways that can be switched on and off in
