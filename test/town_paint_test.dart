@@ -11,6 +11,7 @@ import 'package:lingotopia/progress/progress_service.dart';
 import 'package:lingotopia/progress/progress_store.dart';
 import 'package:lingotopia/theme/app_theme.dart';
 import 'package:lingotopia/town/town_assets.dart';
+import 'package:lingotopia/town/town_assist.dart';
 import 'package:lingotopia/town/town_content.dart';
 import 'package:lingotopia/town/town_controls.dart';
 import 'package:lingotopia/town/town_engine.dart';
@@ -131,7 +132,7 @@ class _Rig {
 class _Complaints {
   _Complaints() : original = FlutterError.onError;
 
-  final FlutterExceptionHandler? original;
+  final void Function(FlutterErrorDetails)? original;
   final List<String> real = [];
   final List<String> sideways = [];
 
@@ -211,15 +212,6 @@ Future<_Rig> _pump(
 Future<void> _close(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(seconds: 1));
-}
-
-/// Runs the game for [seconds] without drawing, then draws one frame.
-Future<void> _advance(_Rig r, double seconds) async {
-  final e = r.engine;
-  for (var i = 0; i < (seconds * 20).round(); i++) {
-    e.update(0.05);
-  }
-  await r.tester.pump(const Duration(milliseconds: 50));
 }
 
 /// Plays a conversation to the end, drawing every line and question on the way.
