@@ -18,9 +18,15 @@ TownEngine make({
   int seed = 1,
   DateTime Function()? clock,
   void Function(TownSave s)? tweak,
+  bool plan = false,
 }) {
   final save = TownSave()..name = 'Test';
   tweak?.call(save);
+  if (!plan && save.plan.isEmpty) {
+    // keep the day's plan out of the way of tests about other things
+    save.plan = ['none'];
+    save.planDay = save.day;
+  }
   return TownEngine(
     world: _world,
     content: TownContent.parse(_contentRaw, lang),

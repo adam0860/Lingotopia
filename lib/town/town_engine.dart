@@ -183,6 +183,13 @@ class TownEngine extends ChangeNotifier {
   /// The slot being edited in decorate mode.
   String? decorSlot;
 
+  /// The question on screen, if any.
+  QuizQuestion? get currentQuiz => _quizNow;
+
+  /// Counts [act] as done, as if the learner had just done it (for tests).
+  @visibleForTesting
+  void debugDid(String act) => _didAct(act);
+
   bool get sitting => _sitting;
   bool get isFishing => _fishing != null;
   double get time => _time;
