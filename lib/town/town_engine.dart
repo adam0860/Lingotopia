@@ -146,6 +146,12 @@ class TownEngine extends ChangeNotifier {
   /// 0 clear, 1 black: portals fade the screen.
   double fade = 0;
 
+  /// How far (logical pixels) the camera lifts the player above the middle of
+  /// the screen so a box of answers does not cover them. The screen sets
+  /// [liftTarget]; [lift] eases toward it.
+  double liftTarget = 0;
+  double lift = 0;
+
   /// "+6" beside the coin counter.
   int coinPop = 0;
   double coinPopTime = 0;
@@ -335,6 +341,8 @@ class TownEngine extends ChangeNotifier {
     _time += dt;
 
     _sinceMoved = player.moving ? 0 : _sinceMoved + dt;
+    lift += (liftTarget - lift) * (dt * 9 > 1 ? 1.0 : dt * 9);
+    if ((liftTarget - lift).abs() < 0.5) lift = liftTarget;
     _tickToasts(dt);
     _tickFade(dt);
     _updateCars(dt);

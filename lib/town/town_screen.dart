@@ -399,6 +399,9 @@ class _TownScreenState extends State<TownScreen> with SingleTickerProviderStateM
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final width = box.maxWidth;
     final promptMax = portrait ? 640.0 : min(640.0, width - 210);
+    // on its side, a box of answers covers the lower half: lift the player above it
+    final asking = engine.prompt != null && engine.prompt!.kind != PromptKind.say;
+    engine.liftTarget = (!portrait && asking) ? min(box.maxHeight * 0.4, 170.0) : 0;
     return Stack(
       children: [
         Positioned.fill(

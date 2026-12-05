@@ -55,7 +55,8 @@ class TownPainter extends CustomPainter {
     }
 
     final camX = cam(engine.focusX, vw, def.w);
-    final camY = cam(engine.focusY, vh, def.h);
+    // lifted: the player is centred in the part of the screen above the answers
+    final camY = cam(engine.focusY, max(tile, vh - (engine.lift * dpr).round()), def.h);
 
     final x0 = max(0, (-camX / tile).floor());
     final y0 = max(0, (-camY / tile).floor());
