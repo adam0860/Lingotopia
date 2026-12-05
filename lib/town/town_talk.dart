@@ -146,8 +146,8 @@ extension TownTalk on TownEngine {
     } else {
       steps.add(_SayStep(_ph(rng.nextBool() ? 'hello' : 'good_to_see', m), mob: m));
       var any = false;
-      for (final t in ['howare', id]) {
-        if (content.topics[t] == null) continue;
+      for (final t in ['howare', _nextTopic(id)]) {
+        if (t == null || content.topics[t] == null) continue;
         if (save.topicDay['$id|$t'] == save.day) continue;
         steps.addAll(_topicSteps(m, t));
         any = true;
@@ -158,6 +158,33 @@ extension TownTalk on TownEngine {
     }
     steps.add(_DoStep(() => _roleStep(m)));
     _play(steps);
+  }
+
+  /// The topic this person has not talked about for the longest: their own ("<id>", "<id>2" ...),
+  /// the teacher's lessons, and the small talk anyone can start ("chat_*").
+  String? _nextTopic(String id) {
+    final own = RegExp('^${RegExp.escape(id)}\\d*\$');
+    String? best;
+    var bestDay = 1 << 30;
+    final ties = <String>[];
+    for (final k in content.topics.keys) {
+      if (!(own.hasMatch(k) || k.startsWith('chat_'))) continue;
+      final d = save.topicDay['$id|$k'] ?? 0;
+      if (d == save.day) continue;
+      if (d < bestDay) {
+        bestDay = d;
+        ties
+          ..clear()
+          ..add(k);
+      } else if (d == bestDay) {
+        ties.add(k);
+      }
+    }
+    if (ties.isEmpty) return null;
+    // keep their own first topic first for someone you have only just met
+    if (bestDay == 0 && ties.contains(id)) return id;
+    best = ties[rng.nextInt(ties.length)];
+    return best;
   }
 
   void _roleStep(Mob m) {

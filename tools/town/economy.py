@@ -33,7 +33,7 @@ FURNITURE = [
 
 HOUSE_PRICES = {2: 600, 3: 950}
 
-PAY = {"sweep": 6, "water": 10, "order": 12, "tip": 3, "quiz": 2}
+PAY = {"sweep": 6, "water": 10, "order": 12, "tip": 3, "quiz": 2, "cup": 3, "do": 2}
 SELL_BACK = 0.5  # unused groceries are not bought back
 
 def all_prices():

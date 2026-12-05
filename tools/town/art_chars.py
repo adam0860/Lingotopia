@@ -16,6 +16,13 @@ SPECS = {
     "builder": dict(hair="#4a3322", skin="#d9a373", shirt="#6b7a8a", pants="#6b4a2e", style="short", hat="hard", vest="#d8e03a", stache="#4a3322", shoes="#2b2230"),
     "cust0": dict(hair="#2a2230", skin="#e0a878", shirt="#f58fb4", pants="#5b4a8a", style="long", shoes="#2b2230"),
     "cust1": dict(hair="#9a9aa4", skin="#f1c9a0", shirt="#4aa89a", pants="#3a3e46", style="short", hat="cap2", shoes="#2b2230"),
+    "teacher": dict(hair="#6b3a2a", skin="#e0a878", shirt="#8e4a8a", pants="#3b3b4f", style="bun", glasses=True, shoes="#2b2230"),
+    "pupil": dict(hair="#e0b84a", skin="#f6d3b3", shirt="#2f9e6b", pants="#3b4a6b", style="pony", shoes="#f4f4f4", short=3),
+    "coach": dict(hair="#2a2230", skin="#c98f5d", shirt="#e8433f", pants="#2b2f36", style="short", hat="cap2", stache="#2a2230", shoes="#f4f4f4"),
+    "barista": dict(hair="#5a3a24", skin="#f1c9a0", shirt="#6b4a2e", pants="#2b2f36", style="long", apron=True, shoes="#2b2230"),
+    "newsie": dict(hair="#9a9aa4", skin="#e0a878", shirt="#7a5a3c", pants="#3a3e46", style="short", hat="cap", glasses=True, vest="#4a8fd1", shoes="#2b2230"),
+    "hiker": dict(hair="#7a3a22", skin="#d9a373", shirt="#d9822b", pants="#4a5a3a", style="short", hat="bucket", shoes="#5a3d25"),
+    "librarian": dict(hair="#cfcfd6", skin="#f1c9a0", shirt="#2f6fa8", pants="#2f6fa8", style="bun", dress=True, glasses=True, shoes="#2b2230"),
     "cust2": dict(hair="#7a3a22", skin="#d9a373", shirt="#f28c28", pants="#3b4a6b", style="short", glasses=True, shoes="#2b2230"),
 }
 
@@ -309,7 +316,43 @@ def rabbit(frame):
     return t.outline(OUT)
 
 
-ANIMALS = {"dog": dog, "cat": cat, "chicken": chicken, "duck": duck, "bird": bird, "rabbit": rabbit}
+def deer(frame):
+    t = Img(16, 16)
+    t.shadow(8, 14, 6, 1.5)
+    fur, dk = "#b9803f", "#8a5a2e"
+    t.ellipse(7, 9, 5, 3.2, fur)
+    t.ellipse(6, 10, 3, 1.4, "#f1dcb8")
+    t.rect(10, 4, 2, 5, fur)
+    t.ellipse(12, 4, 2.4, 2, fur)
+    t.rect(13, 4, 2, 2, "#e8c9a0")
+    t.px(14, 4, "#2b2230")
+    t.px(11, 2, dk); t.px(10, 1, dk); t.px(12, 1, dk); t.px(13, 2, dk)
+    t.rect(3, 11, 1, 4 - frame, dk); t.rect(5, 11, 1, 4, fur)
+    t.rect(9, 11, 1, 4, fur); t.rect(11, 11, 1, 4 - (1 - frame), dk)
+    t.px(2, 8, "#f6f0e0"); t.px(2, 9, "#f6f0e0")
+    for x, y in ((5, 8), (7, 7), (9, 8)):
+        t.px(x, y, "#f1dcb8")
+    return t.outline(OUT)
+
+
+def squirrel(frame):
+    t = Img(16, 16)
+    t.shadow(8, 14, 4, 1.2)
+    fur, dk = "#b46b3a", "#8a4f28"
+    t.ellipse(8, 10, 3.6, 3.2, fur)
+    t.ellipse(8, 11, 2, 1.6, "#f1dcb8")
+    t.ellipse(11, 7, 2.4, 2.4, fur)
+    t.px(10, 4, dk); t.px(12, 4, dk)
+    t.px(12, 6, "#2b2230")
+    t.px(13, 7, "#2b2230")
+    t.ellipse(4, 6 + frame, 2.6, 4.4, fur)
+    t.ellipse(4, 5 + frame, 1.4, 3, "#d49a68")
+    t.rect(7, 12, 2, 2, dk)
+    t.rect(10, 12, 2, 2, dk)
+    return t.outline(OUT)
+
+
+ANIMALS = {"deer": deer, "squirrel": squirrel, "dog": dog, "cat": cat, "chicken": chicken, "duck": duck, "bird": bird, "rabbit": rabbit}
 
 
 def characters():

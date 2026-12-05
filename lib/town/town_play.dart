@@ -229,11 +229,39 @@ extension TownPlay on TownEngine {
     if (line == null) return;
     if (_doCooldown > 0) return;
     _doCooldown = 2.5;
+    // the café: you order first, then you can drink what you bought
+    if (verb == 'order') {
+      final price = content.pay['cup'] ?? 3;
+      if (save.money < price) {
+        _doCooldown = 0;
+        _toastPhrase('no_money');
+        return;
+      }
+      save.money -= price;
+      save.cups += 1;
+      _dirty();
+    } else if (verb == 'drink' && save.cups <= 0) {
+      _doCooldown = 0;
+      _toastPhrase('need_order');
+      return;
+    } else if (verb == 'drink') {
+      save.cups -= 1;
+      _dirty();
+    } else if (verb == 'pick') {
+      final spot = '${rt.def.id},${o.x},${o.y}';
+      if (save.pickedSpots.contains(spot)) {
+        _doCooldown = 0;
+        _toastPhrase('already_picked');
+        return;
+      }
+      save.pickedSpots.add(spot);
+      _dirty();
+    }
     final c = o.kind.concept;
     if (c != null && content.concept(c) != null) _bumpConcept(c, 1);
     _doVerb = verb;
     _setAct(PlayerAct.use, seconds: 4);
-    final first = !save.todayDone.contains(verb);
+    final first = !save.todayDone.contains(verb) && verb != 'order';
     toast = Toast(line, icon: first ? 'i_coin' : null, kind: ToastKind.say, seconds: 3.4);
     _hear(line);
     _speak(line);

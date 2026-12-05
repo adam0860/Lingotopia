@@ -18,7 +18,7 @@ class TownSprites {
   static const String _chars =
       '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-  static const List<String> _animals = ['dog', 'cat', 'chicken', 'duck', 'bird', 'rabbit'];
+  static const List<String> _animals = ['dog', 'cat', 'chicken', 'duck', 'bird', 'rabbit', 'deer', 'squirrel'];
 
   ui.Image? operator [](String name) => _images[name];
 

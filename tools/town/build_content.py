@@ -17,6 +17,8 @@ import content_words as W
 import economy as E
 import numwords
 import content_verbs as V
+import content_lessons as L
+import content_phrases2 as P2
 import verbs_build as VB
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -31,7 +33,7 @@ def st(s):
 
 def parse_phrases():
     out = {}
-    for line in P.PHRASES.strip().splitlines():
+    for line in (P.PHRASES + P2.PHRASES2).strip().splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -63,6 +65,12 @@ def build():
     for pid, p in verb_phrases.items():
         assert pid not in phrases, "duplicate phrase " + pid
         phrases[pid] = p
+    lesson_phrases, lesson_topics = L.build({c["id"]: c for c in concepts})
+    for pid, p in lesson_phrases.items():
+        assert pid not in phrases, "duplicate phrase " + pid
+        phrases[pid] = p
+    topics = dict(T.TOPICS)
+    topics.update(lesson_topics)
 
     # Russian order forms for "I'd like ..."
     for c in concepts:
@@ -127,7 +135,7 @@ def build():
         "phrases": phrases,
         "flowers": flowers,
         "npcs": npcs,
-        "topics": T.TOPICS,
+        "topics": topics,
         "idle": T.IDLE,
         "actions": {a: "act_" + a for a in acts},
         "acts": acts,

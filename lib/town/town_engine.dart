@@ -353,7 +353,7 @@ class TownEngine extends ChangeNotifier {
     _changed();
   }
 
-  bool get _outdoors => rt.def.id == 'town' || rt.def.id == 'backyard';
+  bool get _outdoors => rt.def.id == 'town' || rt.def.id == 'backyard' || rt.def.id == 'trail';
 
   /// The English quick toggle in the corner.
   void toggleEnglish() {
@@ -725,6 +725,7 @@ class TownEngine extends ChangeNotifier {
     save.waterColor = null;
     save.ordersDone = 0;
     save.sweptSpots.clear();
+    save.pickedSpots.clear();
     save.swept = 0;
     save.todayDone.clear();
     _ensurePlan();

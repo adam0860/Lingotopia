@@ -151,13 +151,17 @@ EN_OVERRIDE = {
     "front_yard": "front yard", "fish_tank": "fish tank", "washing_machine": "washing machine",
     "fishing_rod": "fishing rod", "watering_can": "watering can", "street_cleaner": "street cleaner",
     "leaves": "leaves", "cabbage": "cabbage", "counter": "kitchen counter",
+    "cafe": "café", "street_school": "School Street", "monday": "Monday", "tuesday": "Tuesday",
+    "wednesday": "Wednesday", "thursday": "Thursday", "friday": "Friday", "saturday": "Saturday",
+    "sunday": "Sunday", "cafe_table": "café table", "news_stand": "news stand",
 }
 
 
 def parse_words():
     """-> list of dicts {id, kind, en, t:{ru,es,ar,ja}, r: {ja}}"""
     out, kind = [], ""
-    for line in WORDS.strip().splitlines():
+    from content_words2 import WORDS2
+    for line in (WORDS + WORDS2).strip().splitlines():
         line = line.strip()
         if not line:
             continue

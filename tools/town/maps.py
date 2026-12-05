@@ -12,7 +12,7 @@ GROUND = {
     "d": "dirt", "s": "sidewalk", "n": "curb_n", "u": "curb_s", "r": "road", "l": "road_line", "c": "crosswalk",
     "a": "sand", "o": "soil", "W": ["water_0", "water_1"], "m": "mat", "k": "tile_kitchen", "f": "wood",
     "F": "wood2", "z": "carpet", "q": "shopfloor", "t": "tile", "M": "wall", "C": "wall_cap", "B": "wall_bath",
-    "v": "void",
+    "v": "void", "e": "field", "j": "court", "h": "hall", "x": "plank",
 }
 SOLID_GROUND = set("MCBWv")
 
@@ -49,10 +49,10 @@ KINDS = {
     "f_armchair": dict(sprite="f_armchair", concept="armchair", act="sit"),
     "f_chair": dict(sprite="f_chair", concept="chair", act="sit"),
     "f_table": dict(sprite="f_table", concept="table"),
-    "f_fridge": dict(sprite="f_fridge", concept="fridge"),
-    "f_stove": dict(sprite="f_stove", concept="stove"),
+    "f_fridge": dict(sprite="f_fridge", concept="fridge", act="do:eat"),
+    "f_stove": dict(sprite="f_stove", concept="stove", act="do:cook"),
     "f_counter": dict(sprite="f_counter", concept="counter"),
-    "f_sink": dict(sprite="f_sink", concept="sink"),
+    "f_sink": dict(sprite="f_sink", concept="sink", act="do:wash"),
     "f_toilet": dict(sprite="f_toilet", concept="toilet"),
     "f_tub": dict(sprite="f_tub", concept="bathtub"),
     "f_basin": dict(sprite="f_basin", concept="washbasin"),
@@ -64,16 +64,38 @@ KINDS = {
     "f_crate_apple": dict(sprite="f_crate_apple", concept="apple"),
     "f_crate_orange": dict(sprite="f_crate_orange", concept="orange"),
     "f_crate_banana": dict(sprite="f_crate_banana", concept="banana"),
+    # the second part of the town
+    "bld_school": dict(sprite="bld_school", concept="school", block=["XXXXXXXXX"] * 4 + ["XXXX.XXXX"]),
+    "bld_cafe": dict(sprite="bld_cafe", concept="cafe", block=["XXXXX"] * 3 + ["XX.XX"]),
+    "kiosk": dict(sprite="kiosk", concept="news_stand", act="npc:newsagent"),
+    "news_rack": dict(sprite="news_rack", concept="newspaper", act="do:news"),
+    "goal": dict(sprite="goal", concept="goal", act="do:soccer"),
+    "hoop": dict(sprite="hoop", concept="hoop", act="do:basketball"),
+    "berry_bush": dict(sprite="berry_bush", concept="berry_bush", act="do:pick"),
+    "camera_stand": dict(sprite="camera_stand", concept="camera", act="do:photo"),
+    "sign_trail": dict(sprite="sign", concept="trail"),
+    "sign_school": dict(sprite="sign", concept="street_school"),
+    "school_desk": dict(sprite="school_desk", concept="school_desk", act="sit"),
+    "blackboard": dict(sprite="blackboard", concept="blackboard", act="do:write", block="none"),
+    "globe": dict(sprite="globe", concept="globe", act="do:study"),
+    "easel": dict(sprite="easel", concept="easel", act="do:draw"),
+    "mic_stand": dict(sprite="mic_stand", concept="microphone", act="do:sing"),
+    "lunch_table": dict(sprite="lunch_table", concept="lunch_table", act="do:eat"),
+    "locker": dict(sprite="locker", concept="locker"),
+    "gym_mat": dict(sprite="gym_mat", concept="gym_mat", block="none"),
+    "cafe_counter": dict(sprite="cafe_counter", concept=None, act="npc:barista"),
+    "menu_board": dict(sprite="menu_board", concept="menu", act="do:order", block="none"),
+    "bistro_table": dict(sprite="bistro_table", concept="cafe_table", act="do:drink"),
 }
 # the things you can buy: the same kinds, so a placed piece behaves like a fixed one
 KINDS.update({
-    "f_bookshelf": dict(sprite="f_bookshelf", concept="bookshelf"),
+    "f_bookshelf": dict(sprite="f_bookshelf", concept="bookshelf", act="do:read"),
     "f_lamp": dict(sprite="f_lamp", concept="lamp"),
     "f_plant": dict(sprite="f_plant", concept="plant"),
-    "f_tv": dict(sprite="f_tv", concept="tv"),
+    "f_tv": dict(sprite="f_tv", concept="tv", act="do:tv"),
     "f_tank": dict(sprite="f_tank", concept="fish_tank"),
     "f_rug": dict(sprite="f_rug", concept="rug", block="none"),
-    "f_piano": dict(sprite="f_piano", concept="piano"),
+    "f_piano": dict(sprite="f_piano", concept="piano", act="do:piano"),
     "f_desk": dict(sprite="f_desk", concept="desk"),
     "f_sofa2": dict(sprite="f_sofa2", concept="sofa", act="sit"),
     "f_painting": dict(sprite="f_painting", concept="painting", block="none"),
@@ -150,7 +172,7 @@ def border_trees(m, skip=()):
 
 # ================================================================= TOWN
 def town():
-    W, H = 44, 30
+    W, H = 68, 30
     m = Map("town", W, H, default_zone="street_flower")
     rnd = random.Random(4)
     # sprinkle flowers on the grass
@@ -239,12 +261,54 @@ def town():
     for x in (14, 24, 34):
         m.put("lamp", x, 17)
     m.put("sign_market", 37, 17)
+    # ---- the news kiosk by the park (x 44..47)
+    m.put("kiosk", 44, 10)
+    m.npc("newsagent", 45, 9, "d", wander=0)
+    m.put("news_rack", 47, 10)
+    m.put("lamp", 48, 11)
+    # ---- the school (x 49..57) and its yard
+    m.put("bld_school", 49, 6)
+    m.rect(53, 7, 1, 5, "s")
+    m.rect(49, 8, 9, 1, "s")
+    m.portal(53, 6, "school", 15, 13, "u")
+    m.put("bush", 48, 7); m.put("bush", 58, 7)
+    m.put("bench", 50, 10); m.put("bench", 56, 10)
+    m.put("tree", 46, 4); m.put("tree", 59, 2)
+    m.put("sign_school", 52, 11)
+    m.npc("pupil", 55, 9, "l", wander=2)
+    # ---- the cafe (x 60..64)
+    m.put("bld_cafe", 60, 7)
+    m.rect(62, 8, 1, 4, "s")
+    m.portal(62, 7, "cafe", 5, 8, "u")
+    m.put("bush", 59, 8); m.put("bush", 64, 9)
+    m.put("lamp", 60, 11)
+    # ---- the way to the trail (x 65)
+    m.rect(65, 2, 1, 9, "d")
+    m.rect(63, 11, 3, 1, "s")
+    m.portal(65, 2, "trail", 19, 23, "u")
+    m.put("sign_trail", 64, 10)
+    # ---- the sports field (x 46..62) and the court (x 63..65)
+    m.rect(46, 19, 17, 8, "e")
+    m.rect(63, 19, 3, 8, "j")
+    m.rect(53, 17, 2, 2, "s")
+    m.row("fence", 46, 52, 18); m.row("fence", 55, 65, 18)
+    m.row("fence", 46, 65, 27)
+    m.col("fencev", 45, 19, 26)
+    m.put("goal", 47, 22); m.put("goal", 60, 22)
+    m.put("hoop", 64, 21); m.put("hoop", 64, 26)
+    m.put("bench", 49, 17); m.put("bench", 57, 17)
+    m.npc("coach", 54, 20, "d", wander=0)
+    m.visitor("cust1", 52, 24, wander=3)
+    m.visitor("cust0", 58, 24, wander=3)
+    m.put("lamp", 44, 17); m.put("lamp", 64, 17)
     # ---- the road itself: cars in both lanes
     m.cars = [
         {"lane": 13, "dir": -1, "x": 40.0, "sprite": "car_red", "speed": 2.2},
         {"lane": 13, "dir": -1, "x": 15.0, "sprite": "car_yellow", "speed": 1.8},
         {"lane": 15, "dir": 1, "x": 5.0, "sprite": "car_blue", "speed": 2.0},
         {"lane": 15, "dir": 1, "x": 28.0, "sprite": "car_red", "speed": 2.4},
+        {"lane": 13, "dir": -1, "x": 62.0, "sprite": "car_blue", "speed": 2.0},
+        {"lane": 15, "dir": 1, "x": 50.0, "sprite": "car_yellow", "speed": 2.1},
     ]
     # leaves land on the pavements and the grass beside them
     for x in (3, 6, 9, 12, 19, 22, 27, 31, 35, 39, 41):
@@ -254,12 +318,15 @@ def town():
     for p in ((6, 17), (12, 17), (20, 17), (30, 17)):
         m.leaf_spots.append(list(p))
     m.spawn = {"x": 7, "y": 9, "d": "d"}
-    border_trees(m, skip=[(0, 11, 1, 17), (W - 2, 11, W - 1, 17)])
+    border_trees(m, skip=[(0, 11, 1, 17), (W - 2, 11, W - 1, 17), (64, 0, 66, 3)])
     # ---- zones (later ones win)
     m.zone("street_flower", 0, 0, 22, H)
     m.zone("street_market", 22, 0, 22, H)
+    m.zone("street_school", 44, 0, W - 44, H)
     m.zone("front_yard", 3, 3, 13, 8)
     m.zone("park", 34, 2, 9, 9)
+    m.zone("schoolyard", 48, 7, 11, 5)
+    m.zone("field", 45, 18, W - 45, 11)
     return m
 
 
@@ -380,5 +447,160 @@ def house(level):
     return m
 
 
+
+# ================================================================= SCHOOL
+def school():
+    W, H = 32, 15
+    m = Map("school", W, H, fill="C", default_zone="hallway")
+    # upper rooms: classroom, library, art room (y 2..5), a hallway (y 7..9), lower rooms (y 11..13)
+    m.rect(1, 1, 30, 1, "M")
+    m.rect(1, 2, 10, 4, "f")      # classroom
+    m.rect(12, 2, 10, 4, "z")     # library
+    m.rect(23, 2, 8, 4, "F")      # art room
+    m.rect(1, 6, 30, 1, "M")
+    for dx in (5, 16, 26):
+        m.at(dx, 6, "h")
+    m.rect(1, 7, 30, 3, "h")      # the hallway
+    m.rect(1, 10, 30, 1, "M")
+    m.rect(14, 10, 4, 1, "h")
+    m.rect(1, 11, 12, 3, "q")     # cafeteria
+    m.rect(14, 11, 4, 3, "h")     # lobby
+    m.rect(19, 11, 12, 3, "F")    # gym
+    m.at(13, 12, "h"); m.at(18, 12, "h")
+    m.at(15, 14, "m")
+    m.portal(15, 14, "town", 53, 7, "d")
+    m.spawn = {"x": 15, "y": 13, "d": "u"}
+    # classroom
+    m.put("blackboard", 6, 1)
+    m.put("f_window", 2, 1); m.put("f_window", 9, 1)
+    m.put("f_desk", 3, 2)
+    m.npc("teacher", 6, 2, "d", wander=0)
+    for x in (2, 4, 6, 8):
+        m.put("school_desk", x, 4)
+    m.put("globe", 10, 3)
+    m.npc("pupil2", 8, 2, "d", wander=0) if False else None
+    # library
+    for x in (13, 14, 15, 20, 21):
+        m.put("f_bookshelf", x, 3)
+    m.put("f_window", 17, 1)
+    m.put("f_table", 17, 4)
+    m.put("f_chair", 17, 3); m.put("f_chair", 19, 4)
+    m.npc("librarian", 18, 3, "d", wander=0)
+    # art and music room
+    m.put("f_window", 26, 1)
+    m.put("easel", 24, 3)
+    m.put("f_piano", 27, 3)
+    m.put("mic_stand", 25, 5)
+    m.put("f_plant", 30, 3)
+    # hallway: lockers and a few people
+    for x in (2, 3, 8, 9, 12, 19, 20, 23, 29):
+        m.put("locker", x, 8)
+    m.visitor("cust0", 22, 9, wander=2)
+    m.visitor("cust2", 10, 9, wander=2)
+    # cafeteria
+    for x in (2, 6, 10):
+        m.put("lunch_table", x, 11)
+        m.put("f_chair", x, 12); m.put("f_chair", x + 1, 12)
+    m.put("f_window", 4, 10)
+    # gym
+    m.put("hoop", 21, 12); m.put("hoop", 29, 12)
+    m.put("gym_mat", 24, 13); m.put("gym_mat", 26, 13)
+    m.visitor("cust1", 25, 11, wander=2)
+    for z in (("classroom", 1, 2, 10, 4), ("library", 12, 2, 10, 4), ("art_room", 23, 2, 8, 4),
+              ("cafeteria", 1, 11, 12, 3), ("gym", 19, 11, 12, 3)):
+        m.zone(*z)
+    return m
+
+
+# ================================================================= CAFE
+def cafe():
+    W, H = 12, 10
+    m = Map("cafe", W, H, fill="C", default_zone="cafe")
+    m.rect(1, 1, 10, 1, "M")
+    m.rect(1, 2, 10, 7, "f")
+    m.at(5, 9, "m")
+    m.portal(5, 9, "town", 62, 8, "d")
+    m.spawn = {"x": 5, "y": 8, "d": "u"}
+    m.put("cafe_counter", 2, 3); m.put("cafe_counter", 4, 3)
+    m.npc("barista", 3, 2, "d", wander=0)
+    m.put("menu_board", 7, 1)
+    m.put("f_window", 2, 1); m.put("f_window", 10, 1)
+    m.put("f_plant", 10, 3)
+    for x, y in ((3, 6), (7, 6), (9, 4)):
+        m.put("bistro_table", x, y)
+    for x, y in ((2, 6), (4, 6), (6, 6), (8, 6), (8, 4), (10, 4)):
+        m.put("f_chair", x, y)
+    m.visitor("cust1", 8, 7, wander=1)
+    return m
+
+
+# ================================================================= TRAIL
+def trail():
+    W, H = 40, 26
+    m = Map("trail", W, H, default_zone="trail")
+    rnd = random.Random(12)
+    for y in range(H):
+        for x in range(W):
+            if rnd.random() < 0.06:
+                m.at(x, y, rnd.choice("pwy"))
+    # the stream, with a bridge
+    m.rect(24, 0, 2, H, "W")
+    m.rect(24, 8, 2, 2, "x")
+    # the trail: up from the gate, west, north, then east over the bridge to the lookout and the lake
+    m.rect(19, 16, 1, 9, "d")
+    m.rect(10, 16, 10, 1, "d")
+    m.rect(10, 8, 1, 9, "d")
+    m.rect(10, 8, 15, 1, "d"); m.rect(10, 9, 14, 1, "d")
+    m.rect(26, 8, 8, 1, "d"); m.rect(26, 9, 8, 1, "d")
+    m.rect(33, 3, 1, 7, "d")
+    m.rect(31, 3, 7, 4, "d")                 # the lookout
+    m.rect(28, 13, 9, 7, "W")                # the lake
+    m.rect(27, 12, 11, 1, "a"); m.rect(27, 20, 11, 1, "a")
+    m.rect(27, 13, 1, 7, "a"); m.rect(37, 13, 1, 7, "a")
+    m.rect(30, 10, 1, 2, "d")                # a path down to the shore
+    m.rect(29, 11, 3, 1, "d")
+    m.at(19, 24, "m")
+    m.portal(19, 24, "town", 65, 3, "d")
+    m.spawn = {"x": 19, "y": 23, "d": "u"}
+    # the lookout
+    m.put("camera_stand", 35, 5)
+    m.put("sign_trail", 32, 4)
+    m.put("bench", 35, 7) if False else None
+    m.put("bench", 31, 6)
+    m.put("rock", 36, 3)
+    # the forest: berry bushes, rocks and a log of trees
+    for x, y in ((6, 12), (7, 14), (13, 12), (14, 5), (5, 6)):
+        m.put("berry_bush", x, y)
+    m.put("rock", 8, 10); m.put("rock", 16, 13)
+    m.put("bench", 12, 17)
+    # trees, away from the paths and the water
+    road = set()
+    for yy in range(H):
+        for xx in range(W):
+            if m.g[yy][xx] in "dWxam":
+                for ddx in range(-2, 3):
+                    for ddy in range(-2, 3):
+                        road.add((xx + ddx, yy + ddy))
+    taken = {(o["x"], o["y"]) for o in m.objects}
+    for y in range(3, H - 2, 3):
+        for x in range(1, W - 2, 3):
+            if rnd.random() < 0.55 and (x, y) not in road and (x + 1, y) not in road:
+                if any(abs(x - tx) < 3 and abs(y - ty) < 2 for tx, ty in taken):
+                    continue
+                m.put("tree" if rnd.random() < 0.6 else "pine", x, y)
+                taken.add((x, y))
+    # creatures
+    m.animal("deer", 7, 8, wander=3); m.animal("deer", 15, 10, wander=3)
+    m.animal("squirrel", 12, 6, wander=3); m.animal("squirrel", 4, 14, wander=3)
+    m.animal("rabbit", 21, 18, wander=3)
+    m.animal("bird", 29, 7, wander=4)
+    m.animal("duck", 31, 15, wander=2, water=True); m.animal("duck", 34, 17, wander=2, water=True)
+    m.npc("hiker", 17, 16, "r", wander=0)
+    for z in (("forest", 0, 0, 24, 8), ("forest", 0, 8, 9, 18), ("bridge", 23, 7, 4, 4), ("lake", 27, 11, 11, 11),
+              ("lookout", 31, 2, 8, 6)):
+        m.zone(*z)
+    return m
+
+
 def all_maps():
-    return [town(), backyard(), store(), house(1), house(2), house(3)]
+    return [town(), backyard(), store(), house(1), house(2), house(3), school(), cafe(), trail()]

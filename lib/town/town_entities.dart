@@ -51,7 +51,7 @@ class Mob extends Mover {
   /// A sprite name for ambient people (cust0 ...).
   final String? visitor;
 
-  /// dog, cat, chicken, duck, bird, rabbit.
+  /// dog, cat, chicken, duck, bird, rabbit, deer, squirrel.
   final String? animal;
   final bool water;
   final int wander;

@@ -112,3 +112,11 @@ ZONES = {
 
 # only these are the same as a Russian accusative object after "I'd like"
 ORDER_FORMS = {"ru": {"water": "во'ду"}}
+
+
+# the second wave: school, café, trail and small talk
+from content_talk2 import NPCS2, TOPICS2, ZONES2  # noqa: E402
+
+NPCS.update(NPCS2)
+TOPICS.update(TOPICS2)
+ZONES.update(ZONES2)

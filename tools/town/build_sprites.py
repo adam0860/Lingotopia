@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import art_chars
+import art_school
 import art_objects as o
 import art_tiles
 import preview
@@ -87,6 +88,7 @@ def all_sprites():
               "carrot", "carp", "trout", "goldfish", "boot", "broom", "can", "rod", "bike", "coin",
               "heart", "flowers"):
         s["i_" + n] = o.icon(n)
+    s.update(art_school.sprites())
     s.update(art_chars.characters())
     s.update(art_chars.animals())
     return s

@@ -79,6 +79,12 @@ class TownSave {
   String? waterColor;
   int ordersDone = 0;
 
+  /// Cups of coffee, tea or juice bought at the café and not yet drunk.
+  int cups = 0;
+
+  /// Berry bushes picked on the current game day, as "map,x,y".
+  final Set<String> pickedSpots = {};
+
   // XP from the town is capped per real day
   String xpDay = '';
   int xpToday = 0;
@@ -129,6 +135,8 @@ class TownSave {
         'waterDone': waterDone,
         'waterColor': waterColor,
         'ordersDone': ordersDone,
+        'cups': cups,
+        'picked': pickedSpots.toList(),
         'xpDay': xpDay,
         'xpToday': xpToday,
         'quizRight': quizRight,
@@ -192,6 +200,8 @@ class TownSave {
     s.waterDone = (j['waterDone'] as num?)?.toInt() ?? 0;
     s.waterColor = j['waterColor'] as String?;
     s.ordersDone = (j['ordersDone'] as num?)?.toInt() ?? 0;
+    s.cups = (j['cups'] as num?)?.toInt() ?? 0;
+    s.pickedSpots.addAll(_strings(j['picked']));
     s.xpDay = (j['xpDay'] as String?) ?? '';
     s.xpToday = (j['xpToday'] as num?)?.toInt() ?? 0;
     s.quizRight = (j['quizRight'] as num?)?.toInt() ?? 0;
