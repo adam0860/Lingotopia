@@ -77,7 +77,7 @@ SECTION = dict(
 мотопехо'та | motorised infantry
 мотострелки' | motorised riflemen
 мотострелко'вые войска' | motorised rifle troops
-танко'вые войска' | tank troops, armour
+та'нковые войска' | tank troops, armour
 артилле'рия | artillery
 раке'тные войска' и артилле'рия | missile troops and artillery | РВиА
 противовозду'шная оборо'на | air defence | ПВО

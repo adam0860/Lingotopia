@@ -80,6 +80,16 @@ def main():
     check(byabbr.get("БМП") == "боевая машина пехоты", "БМП expansion")
     check(byabbr.get("РЭБ") == "радиоэлектронная борьба", "РЭБ expansion")
     check(byabbr.get("НАТО") == "Организация Североатлантического договора", "НАТО expansion")
+    # stress corrections found in the December 2026 audit must stay fixed
+    A = "\u0301"
+    alltext = json.dumps(d, ensure_ascii=False)
+    for wrong, right in [("со" + A + "пло", "сопло" + A), ("танко" + A + "вая", "та" + A + "нковая"),
+                         ("тепловая" + A, "теплова" + A + "я"), ("кирзовы" + A + "е", "кирзо" + A + "вые"),
+                         ("колото" + A + "е", "коло" + A + "тое"), ("прорыва" + A, "проры" + A + "ва"),
+                         ("бронетанко" + A + "вая", "бронета" + A + "нковая"), ("па" + A + "ром", "паро" + A + "м"),
+                         ("броня" + A, "бро" + A + "ня")]:
+        check(wrong not in alltext, "wrong stress is back: " + wrong)
+        check(right in alltext, "expected stress missing: " + right)
     check(fnv1a("a") == 0xE40C292C and fnv1a("") == 0x811C9DC5, "fnv1a")
 
     print("sections %d, terms %d, acronyms %d" % (len(secs), len(terms), len(acr)))

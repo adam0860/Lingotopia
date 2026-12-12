@@ -122,8 +122,8 @@ SECTION = dict(
 возможные действия противника | enemy courses of action
 наиболее вероятный вариант | most likely option
 наиболее опасный вариант | most dangerous option
-слабые места | weak points
-уязвимые места | vulnerabilities
+сла'бые места' | weak points
+уязви'мые места' | vulnerabilities
 характер действий противника | nature of enemy actions
 активность противника | enemy activity
 перегруппировка противника | enemy regrouping

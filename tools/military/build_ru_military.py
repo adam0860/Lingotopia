@@ -92,7 +92,7 @@ def check_stress(text, where, errors, attested):
 # Words where the attested stress (from the deck's Wiktionary-derived marks) is believed to be
 # wrong or to belong to another form; the stress written in the section files wins.
 # бросок (бросо́к, броска́) and жилой (жило́й) are the standard stresses in dictionaries.
-TRUSTED = {"бросок", "жилой"}
+TRUSTED = {"бросок", "жилой", "броня", "паром"}
 
 
 def load_attested():

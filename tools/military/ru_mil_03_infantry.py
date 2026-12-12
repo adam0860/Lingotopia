@@ -28,7 +28,7 @@ SECTION = dict(
 огнева'я гру'ппа | fire group
 резе'рв | reserve
 передово'й отря'д | advance detachment
-ба'тальонная такти'ческая гру'ппа | battalion tactical group | БТГр
+батальо'нная такти'ческая гру'ппа | battalion tactical group | БТГр
 мотострелко'вая брига'да | motorised rifle brigade
 мотострелко'вый полк | motorised rifle regiment
 гварде'йский | Guards (an honorific for elite units)
