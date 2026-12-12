@@ -37,6 +37,15 @@ QUERIES = """    <queries>
 if "android.intent.action.TTS_SERVICE" not in src:
     src = src.replace("<application", QUERIES + "    <application", 1)
     print("Added the speech-engine <queries> entry.")
+# 0b. Some phones (Samsung Mali GPUs) draw Impeller's gradients and layers with black patches; the older
+#     Skia renderer looks the same and does not.
+if "EnableImpeller" not in src:
+    src = src.replace(
+        "</application>",
+        '    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>\n    </application>',
+        1,
+    )
+    print("Switched Impeller off.")
 if "FlutterDynamicIconPlusService" in src:
     open(path, "w", encoding="utf-8").write(src)
     sys.exit("Icons already patched; only the speech-engine entry was checked.")

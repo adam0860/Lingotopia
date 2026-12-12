@@ -115,15 +115,28 @@ class _IntroScreenState extends State<IntroScreen>
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _finish,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, -0.35),
-              radius: 1.1,
-              colors: [c.accent.withValues(alpha: 0.22), c.ground],
+        // A flat soft disc behind the logo instead of a full-screen radial gradient: on some
+        // phones (Samsung Mali GPUs) that gradient was drawn with a black strip down the right side.
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Align(
+              alignment: const Alignment(0, -0.35),
+              child: FractionallySizedBox(
+                widthFactor: 0.9,
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: c.accent.withValues(alpha: 0.09),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-          child: SafeArea(
+            Positioned.fill(
+              child: SafeArea(
             child: AnimatedBuilder(
               animation: _ctl,
               builder: (context, _) {
@@ -207,7 +220,9 @@ class _IntroScreenState extends State<IntroScreen>
                 );
               },
             ),
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
