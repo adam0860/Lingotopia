@@ -311,3 +311,15 @@ for l in swe nld; do
   if [ -s "$DEST/um/$l/$l" ]; then echo "  have um/$l"; else
     rm -rf "$DEST/um/$l"; git clone --depth 1 -q "https://github.com/unimorph/$l" "$DEST/um/$l"; fi
 done
+
+# ---- Pashto (tools/generate_deck_ps.py) ----
+PS="$DEST/ps"
+mkdir -p "$PS"
+[ -s "$PS/ps_wikt.tsv" ] || curl -fsSL --retry 3 \
+  "https://raw.githubusercontent.com/Vuizur/Wiktionary-Dictionaries/master/Pashto-English%20Wiktionary%20dictionary.tsv" -o "$PS/ps_wikt.tsv"
+[ -s "$PS/tat_test.txt" ] || curl -fsSL --retry 3 \
+  "https://raw.githubusercontent.com/Helsinki-NLP/Tatoeba-Challenge/master/data/test/eng-pus/test.txt" -o "$PS/tat_test.txt"
+for r in vbharadvaja/pashtokosha Aziz0346/pushto-dictionary-notebooks frekwencja/most-common-words-multilingual; do
+  d="$PS/$(basename "$r")"
+  if [ -d "$d" ]; then echo "  have ps/$(basename "$r")"; else git clone --depth 1 -q "https://github.com/$r" "$d"; fi
+done

@@ -329,6 +329,14 @@ class DeckDescriptor {
       flag: '🇹🇭',
       approxCards: 8793,
     ),
+    DeckDescriptor(
+      id: 'ps_core',
+      assetPath: 'assets/decks/pashto_core.json',
+      languageName: 'Pashto',
+      languageTag: 'ps-AF',
+      flag: '🇦🇫',
+      approxCards: 10000,
+    ),
   ];
 
   static DeckDescriptor byId(String id) =>

@@ -24,6 +24,8 @@ void main() {
         RegExp(r'^[^Ѐ-ӿ؀-ۿऀ-ॿ฀-๿]+$')),
     'th_core': _Spec('thai', 'th', 'th-TH-', false, 8793, RegExp('^[ก-๎]+\$'),
         RegExp('[ก-๛]')),
+    'ps_core': _Spec('pashto', 'ps', 'ps-AF-', true, 10000,
+        RegExp('^[؀-ۿݐ-ݿ‌ ]+\$'), RegExp('[؀-ۿ]')),
   };
 
   for (final e in specs.entries) {
@@ -195,6 +197,50 @@ void main() {
       expect(by['ไม่']!.pos, 'adv');
       expect(by['เป็น']!.pos, 'v');
       expect(by['ต้อง']!.gloss, contains('must'));
+    });
+  });
+
+  group('Pashto', () {
+    final deck = Deck.fromJson(
+        jsonDecode(File('assets/decks/pashto_core.json').readAsStringSync())
+            as Map<String, dynamic>);
+    final by = {for (final c in deck.cards) c.lemma: c};
+
+    test('the first cards are the everyday verbs, with readings', () {
+      final top = deck.cards.take(40).map((c) => c.lemma).toSet();
+      for (final w in ['کول', 'تلل', 'راتلل', 'لیدل', 'خوړل']) {
+        expect(top, contains(w));
+      }
+      expect(by['خوړل']!.pos, 'v');
+      expect(by['تلل']!.gloss, 'to go');
+    });
+
+    test('most cards carry a Latin respelling and every gloss is short', () {
+      final with_ = deck.cards.where((c) => (c.reading ?? '').isNotEmpty).length;
+      expect(with_ / deck.cards.length, greaterThan(0.9));
+      for (final c in deck.cards) {
+        expect(c.gloss.trim(), isNotEmpty, reason: c.lemma);
+        expect(c.gloss.length, lessThan(140), reason: c.lemma);
+      }
+    });
+
+    test('the military words are in the deck', () {
+      for (final w in ['اوبوس']) {
+        expect(by.containsKey(w), isTrue, reason: w);
+      }
+    });
+
+    test('sentences are Arabic-script text with a translation (there are only a few)', () {
+      var n = 0;
+      for (final c in deck.cards) {
+        for (final s in c.sentences) {
+          n++;
+          expect(RegExp('[؀-ۿ]').hasMatch(s.text), isTrue, reason: s.id);
+          expect(s.translation, isNotEmpty);
+          expect(s.text.contains('ي'), isFalse, reason: 'Arabic yeh in ${s.id}');
+        }
+      }
+      expect(n, greaterThan(10));
     });
   });
 

@@ -163,6 +163,12 @@ class AzureTtsProvider implements TtsProvider {
       TtsVoice(id: 'nl-NL-MaartenNeural', displayName: 'Maarten',
           languageTag: 'nl-NL', isNeural: true, gender: 'Male'),
     ],
+    'ps-af': [
+      TtsVoice(id: 'ps-AF-LatifaNeural', displayName: 'Latifa',
+          languageTag: 'ps-AF', isNeural: true, gender: 'Female'),
+      TtsVoice(id: 'ps-AF-GulNawazNeural', displayName: 'Gul Nawaz',
+          languageTag: 'ps-AF', isNeural: true, gender: 'Male'),
+    ],
     'th-th': [
       TtsVoice(id: 'th-TH-PremwadeeNeural', displayName: 'Premwadee',
           languageTag: 'th-TH', isNeural: true, gender: 'Female'),

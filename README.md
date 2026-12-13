@@ -2,7 +2,7 @@
 
 Explore. Learn. Play.
 
-A cross-platform language learning app: a spaced-repetition engine, nineteen
+A cross-platform language learning app: a spaced-repetition engine, twenty
 vocabulary decks of up to 10,000 words each with tappable in-context sentences, lessons, four games, a
 text-to-speech layer built around cached neural voices, and an experience
 system (XP, levels, daily goal, streak with freezes, 75 trophies) that ties
@@ -214,7 +214,7 @@ nothing above that layer changes.
 
 ## The decks
 
-Twenty decks ship bundled (nineteen languages plus a second Arabic variety), about 55 MB of card data. Fifteen of them hold **10,000 words**, Russian holds **13,675** (its 10,000 core words plus the 3,675 military terms and acronyms
+Twenty-one decks ship bundled (twenty languages plus a second Arabic variety), about 57 MB of card data. Sixteen of them hold **10,000 words**, Russian holds **13,675** (its 10,000 core words plus the 3,675 military terms and acronyms
 that were not already in it, appended as `ru_10001`+), and
 Persian holds 9,860, Swedish 9,443, Thai 8,793, Swahili 7,341 and Egyptian Arabic 5,643 words (see "Growing the decks to 10,000 words" below).
 
@@ -240,6 +240,7 @@ Persian holds 9,860, Swedish 9,443, Thai 8,793, Swahili 7,341 and Egyptian Arabi
 | Swedish          | 9,443 | 4,043 (43%)    | en / ett on 3,369 nouns |
 | Dutch            | 10,000 | 6,086 (61%)   | de / het on 1,536 nouns |
 | Thai             | 8,793 | 776 (9%)       | romanization with tone marks on 8,346 cards |
+| Pashto           | 10,000 | 20 (0.2%)     | Latin respelling on 9,877 cards; right to left |
 
 The first 5,000 cards of every deck are very well covered by example sentences (96-100%); the extension is covered only as far as the open
 sentence sources allow (13% of the new Korean cards, 6% of the Tagalog ones, 75% of the Spanish ones). A card without a sentence simply
@@ -259,6 +260,24 @@ below). Turkish comes from `tools/generate_deck_turkish.py` and Portuguese from
 German, Persian and Hindi come from one generator, `tools/generate_deck_new.py`
 (see "German, Persian and Hindi" below); the same generator builds Ukrainian and Thai (see "Ukrainian, Swedish, Dutch and Thai"
 below). Swedish and Dutch come from `tools/generate_deck_nlsv.py`.
+
+### Pashto (v2.23)
+
+Pashto has no word-frequency corpus any of this project's usual tools can reach (wordfreq, OpenSubtitles and the Wiktionary extracts carry none, and
+only ~1,260 Pashto entries exist in the Wiktionary export), so `tools/generate_deck_ps.py` builds it differently from every other deck:
+
+- **Words, meanings and respelling** come from the LingDocs Pashto Dictionary (about 19,000 entries; the TSV copy in `vbharadvaja/pashtokosha`), with
+  English Wiktionary adding the few words it lacks. LingDocs gives each word a Latin respelling with the stress marked (`aa` long a, `U` a short
+  unstressed vowel, capital `R N T D` retroflex); it appears as the card's reading. Entries rated below 2 by LingDocs, names, affixes, vulgar words
+  and spelling variants are dropped. **I could not confirm LingDocs' data licence** (the copy I used does not state one): if you plan to distribute the
+  app, check it with the LingDocs authors or replace that source.
+- **Order is approximate.** The first 1,000 cards follow pushtodictionary.com's hand-ordered "top 1,000" sample (CC BY 4.0), using its English
+  meanings; after that, cards are ordered by how common their *English meaning* is, nudged by LingDocs' reliability rating and by a machine-translated
+  frequency list. It is a "concepts people need first" order, not a count of Pashto text, so some rare words sit higher than they should.
+- **Sentences are almost absent.** Tatoeba has only about 30 Pashto pairs in total and several are garbled, so I kept the clean ones: **20 cards
+  have a sentence**. The Ladder uses vocabulary questions for Pashto and the sentence games skip the rest.
+- Right to left, voices `ps-AF-LatifaNeural` and `ps-AF-GulNawazNeural` (Azure's Pashto voices). The Ladder friends' lines were written without a
+  native speaker. **Nothing in the deck has been read by a Pashto speaker.**
 
 ### Ukrainian, Swedish, Dutch and Thai (v2.22)
 
@@ -718,6 +737,9 @@ python3 tools/generate_deck_new.py --lang hi --count 10000 --out assets/decks/hi
 python3 tools/generate_deck_new.py --lang uk --count 10000 --no-tail --out assets/decks/ukrainian_core.json
 python3 tools/generate_deck_new.py --lang th --count 10000 --no-tail --out assets/decks/thai_core.json   # yields 8,793
 
+# Pashto: LingDocs TSV + pushtodictionary.com top 1,000 (inputs from tools/fetch_sources.sh; pip install wordfreq)
+python3 tools/generate_deck_ps.py --out assets/decks/pashto_core.json   # yields 10,000
+
 # Swedish, Dutch: FreeDict + WordNet + hand-written glosses (pip install wordfreq simplemma)
 python3 tools/generate_deck_nlsv.py --lang sv --out assets/decks/swedish_core.json   # yields 9,443
 python3 tools/generate_deck_nlsv.py --lang nl --out assets/decks/dutch_core.json
@@ -796,6 +818,9 @@ Five stages:
 | Swedish, Dutch frequency | OpenSubtitles sv, nl lists (hermitdave/FrequencyWords); wordfreq; simplemma lemmatiser | CC BY-SA 4.0; Apache 2.0; MIT |
 | Swedish, Dutch hand-written glosses | written for Lingotopia (`tools/overrides/sv_words_*.tsv`, `nl_words_*.tsv`) | not reviewed by a native speaker |
 | Ukrainian, Swedish, Dutch, Thai sentences | Tatoeba (eng-ukr, eng-swe, eng-nld, eng-tha) | CC BY 2.0 FR |
+| Pashto words, meanings, respelling | LingDocs Pashto Dictionary (TSV via vbharadvaja/pashtokosha); English Wiktionary (Vuizur ps-en) | **licence not confirmed**; CC BY-SA 3.0 |
+| Pashto ordering | pushtodictionary.com top-1,000 sample; wordfreq (English meanings); frekwencja/most-common-words-multilingual | CC BY 4.0; Apache 2.0; machine-translated list |
+| Pashto sentences | Tatoeba (eng-pus) | CC BY 2.0 FR |
 | Portuguese glosses | English Wiktionary (Vuizur pt-en) | CC BY-SA 3.0 |
 | Portuguese frequency | OpenSubtitles pt-br list (hermitdave/FrequencyWords); wordfreq | CC BY-SA 4.0; Apache 2.0 |
 | Portuguese NLP | spaCy `pt_core_news_sm` | CC BY-SA 4.0 |

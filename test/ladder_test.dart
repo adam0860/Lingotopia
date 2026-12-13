@@ -163,7 +163,7 @@ bool inPlan(LadderPack pack, int step, LadderQuestion q, int top) {
 
 const _allCodes = [
   'es', 'ja', 'ar', 'arz', 'zh', 'ko', 'it', 'tl', 'pl', 'sw', 'tr', 'pt', 'de', 'fa', 'hi',
-  'uk', 'sv', 'nl', 'th',
+  'uk', 'sv', 'nl', 'th', 'ps',
 ];
 
 /// The fourteen question subjects friends can be strong at.

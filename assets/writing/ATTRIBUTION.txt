@@ -76,6 +76,13 @@ Deck data (assets/decks/ukrainian_core.json, thai_core.json)
   and Thai Textbook Corpus word counts bundled in PyThaiNLP (CC0 / Apache 2.0). Example sentences:
   Tatoeba (CC BY 2.0 FR, https://tatoeba.org).
 
+Deck data (assets/decks/pashto_core.json)
+  Words, meanings and respellings: the LingDocs Pashto Dictionary (https://lingdocs.com), as copied in
+  vbharadvaja/pashtokosha; its licence is not stated in that copy. English Wiktionary via
+  Vuizur/Wiktionary-Dictionaries (CC BY-SA 3.0). The first 1,000 cards follow the pushtodictionary.com
+  top-1,000 sample (CC BY 4.0, credit: pushtodictionary.com). Ordering also uses wordfreq (Apache 2.0).
+  Example sentences: Tatoeba (CC BY 2.0 FR, https://tatoeba.org).
+
 Deck data (assets/decks/swedish_core.json, dutch_core.json)
   English glosses: FreeDict swe-eng, eng-swe, nld-eng and eng-nld (GPL, https://freedict.org);
   the Swedish WordNet (SALDO, CC BY 3.0) and Open Dutch WordNet (CC BY-SA 4.0) via the Open

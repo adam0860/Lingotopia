@@ -30,6 +30,7 @@ class AppIconKeys {
     'sv': 'Å',
     'nl': 'IJ',
     'th': 'ก',
+    'ps': 'ښ',
   };
 
   /// The character in the speech bubble, by key.

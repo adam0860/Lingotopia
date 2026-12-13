@@ -60,6 +60,7 @@ class PackTexts {
     'sv': swedish,
     'nl': dutch,
     'th': thai,
+    'ps': pashto,
   };
 
   /// Used for a language with no texts of its own: English friends and lines.
@@ -465,6 +466,51 @@ class PackTexts {
       FriendMood.guess: [
         FriendLine('อืม… ไม่รู้เหมือนกัน หรือจะเป็นข้อ {L}?', 'Hmm… I don\'t know. Maybe {L}?'),
         FriendLine('พูดตามตรง เดาเอาว่าข้อ {L}', 'Honestly, it\'s just a guess: {L}.'),
+      ],
+    },
+  );
+
+  static const PackTexts pashto = PackTexts(
+    hostIntro: FriendLine(
+      'ښه راغلاست! پنځلس پوښتنې. یو میلیون نمرې.',
+      'Welcome! Fifteen questions. One million points.',
+    ),
+    friends: [
+      Friend(
+        id: 'zarghuna',
+        name: 'Zarghuna',
+        nameTarget: 'زرغونه',
+        role: 'Pashto teacher',
+        strengths: _artsAndLanguage,
+      ),
+      Friend(
+        id: 'ahmad',
+        name: 'Ahmad',
+        nameTarget: 'احمد',
+        role: 'Engineer',
+        strengths: _scienceAndNature,
+      ),
+      Friend(
+        id: 'rahimi',
+        name: 'Professor Rahimi',
+        nameTarget: 'استاد رحیمي',
+        role: 'Historian',
+        strengths: _historyAndSociety,
+      ),
+    ],
+    friendLines: {
+      FriendMood.sure: [
+        FriendLine('زه ډاډه یم! ځواب {L} دی.', "I'm sure! The answer is {L}."),
+        FriendLine('اسانه ده! یقیناً {L}.', "It's easy! {L}, of course."),
+      ],
+      FriendMood.unsure: [
+        FriendLine('زما فکر دی چې {L} دی، خو ډاډه نه یم.',
+            "I think it's {L}, but I'm not sure."),
+        FriendLine('شاید {L} وي.', "It's probably {L}."),
+      ],
+      FriendMood.guess: [
+        FriendLine('هممم… نه پوهیږم. ښایي {L}؟', "Hmm… I don't know. Maybe {L}?"),
+        FriendLine('رښتیا ویل، یوازې اټکل دی: {L}.', "Honestly, it's just a guess: {L}."),
       ],
     },
   );

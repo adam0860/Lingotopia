@@ -22,5 +22,6 @@ VARIANTS = [
     ("sv",  "sv_core",  "Å",   "Swedish"),
     ("nl",  "nl_core",  "IJ",  "Dutch"),
     ("th",  "th_core",  "ก",   "Thai"),
+    ("ps",  "ps_core",  "ښ",   "Pashto"),
 ]
 DEFAULT_GLYPH = "文A"
