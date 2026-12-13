@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lingotopia/town/town_assist.dart';
 import 'package:lingotopia/town/town_content.dart';
 import 'package:lingotopia/town/town_engine.dart';
+import 'package:lingotopia/town/town_entities.dart';
 import 'package:lingotopia/town/town_world.dart';
 
 import 'town_engine_test.dart' as base;
