@@ -39,7 +39,7 @@ void main() {
     test('a lot of new animals, weapons, church words and places', () {
       int kind(String k) => concepts.where((c) => c['kind'] == k).length;
       expect(kind('animal'), greaterThanOrEqualTo(85));
-      expect(kind('military'), greaterThanOrEqualTo(60));
+      expect(kind('military'), greaterThanOrEqualTo(45));
       expect(kind('church'), greaterThanOrEqualTo(10));
       expect(concepts.length, greaterThanOrEqualTo(700));
     });

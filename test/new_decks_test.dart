@@ -225,7 +225,7 @@ void main() {
     });
 
     test('the military words are in the deck', () {
-      for (final w in ['اوبوس']) {
+      for (final w in ['عسکر', 'وسله', 'ټانک', 'جګړه', 'پوځ']) {
         expect(by.containsKey(w), isTrue, reason: w);
       }
     });
