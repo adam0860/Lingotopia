@@ -84,6 +84,19 @@ def norm_hi(s):
     return unicodedata.normalize("NFC", s)
 
 
+UK_APOS = dict.fromkeys([0x2019, 0x02BC, 0x2018, 0x60, 0xB4], "'")
+
+
+def norm_uk(s):
+    """Ukrainian: lower case, stress marks off, every apostrophe the same one."""
+    s = unicodedata.normalize("NFC", s).lower().replace("\u0301", "").translate(UK_APOS)
+    return s
+
+
+def norm_th(s):
+    return unicodedata.normalize("NFC", s)
+
+
 LANGS = {
     "de": dict(name="German", wik="de/de_en.tsv", wf="de", norm=norm_de,
                subs="de/subtitles_de_full.txt", script="latin",
@@ -97,6 +110,16 @@ LANGS = {
                subs=None, script="devanagari",
                tatoeba=[("eng", "hin", "hi/eng-hin-test.txt"), ("eng", "hin", "hi/eng-hin-dev.txt")],
                word=re.compile(r"^[ऀ-ॿ]+$"), voice="hi-IN-SwaraNeural", rtl=False, exact_only=True, verb_end="ना", id="hi_core"),
+    "uk": dict(name="Ukrainian", wik="uk/uk_en.tsv", wf="uk", norm=norm_uk,
+               subs=None, script="cyrillic",
+               tatoeba=[("eng", "ukr", "uk/eng-ukr-test.txt"), ("eng", "ukr", "uk/eng-ukr-dev.txt")],
+               word=re.compile(r"^[А-Яа-яЄєІіЇїҐґ'’ʼ-]+$"), voice="uk-UA-PolinaNeural", rtl=False,
+               exact_only=True, id="uk_core"),
+    "th": dict(name="Thai", wik="th/th_en.tsv", wf=None, norm=norm_th,
+               subs=None, script="thai", thai=True,
+               tatoeba=[("eng", "tha", "th/eng-tha-test.txt")],
+               word=re.compile(r"^[ก-๎]+$"), voice="th-TH-PremwadeeNeural", rtl=False,
+               exact_only=True, id="th_core"),
 }
 
 # ------------------------------------------------------------------- dictionary
@@ -124,7 +147,7 @@ DEAD_SENSE_RE = re.compile(
     r"eye dialect|nonstandard|jocular|euphemistic|slang|vulgar|offensive|derogatory|"
     r"austria|switzerland|swiss|bavarian|low german|swabian|colloquial,? dialectal|"
     r"classical persian|old persian|dari|tajik|afghanistan|urdu|punjabi|braj|awadhi|"
-    r"bhojpuri|rajasthani|maithili|sanskrit|dialect)\b", re.I)
+    r"bhojpuri|rajasthani|maithili|sanskrit|dialect|russism|surzhyk)\b", re.I)
 VULGAR_RE = re.compile(
     r"\b(vulgar|fuck\w*|shit\w*|rape|raped|prostitut\w*|whore|bitch|dick|cock|pussy|"
     r"porn\w*|genitals|masturbat\w*|sexual intercourse|make love|slut\w*|cunt|penis|vagina|"
@@ -139,7 +162,8 @@ POS_OF = {"noun": ("n", "noun"), "adj": ("adj", "adjective"), "verb": ("v", "ver
           "prep": ("prep", "preposition"), "conj": ("conj", "conjunction"),
           "intj": ("interj", "interjection"), "num": ("num", "numeral"),
           "det": ("det", "determiner"), "article": ("det", "article"), "art": ("det", "article"),
-          "particle": ("part", "particle"), "adv/prep": ("adv", "adverb")}
+          "particle": ("part", "particle"), "adv/prep": ("adv", "adverb"),
+          "classifier": ("clf", "classifier"), "verb phrase": ("v", "verb")}
 PAREN = re.compile(r"\(([^()]*)\)")
 KEEP_PAREN = re.compile(
     r"^(colloquial|informal|formal|slang|literary|figurative\w*|by extension|idiom\w*|"
@@ -179,6 +203,8 @@ def load_wikt(path, norm, lang=None):
             f = f.strip()
             if not f or " " in f:
                 continue
+            if lang == "uk" and "\u0301" in f and norm(f) == norm(head):
+                entry.setdefault("stressed", unicodedata.normalize("NFC", f))
             if latin.search(f) and not latin.search(head):
                 entry.setdefault("latins", []).append(f)
                 if entry["reading"] is None:
@@ -301,6 +327,36 @@ def wordfreq_forms(lang, n):
     return {w: word_frequency(w, lang) for w in top_n_list(lang, n)}
 
 
+def thai_frequency():
+    """Thai has no wordfreq list; PyThaiNLP ships counts from the Thai National Corpus (written
+    Thai, 100k words) and the Thai Textbook Corpus. -> (tnc, ttc) as {word: count}."""
+    from pythainlp.corpus import get_corpus_path
+    import pythainlp.corpus as pc
+    base = os.path.dirname(pc.__file__)
+    out = []
+    for fn in ("tnc_freq.txt", "ttc_freq.txt"):
+        d = collections.Counter()
+        for line in io.open(os.path.join(base, fn), encoding="utf-8"):
+            w, _, c = line.rstrip("\n").rpartition("\t")
+            if w and c.isdigit():
+                d[unicodedata.normalize("NFC", w.strip())] += int(c)
+        out.append(dict(d))
+    return out
+
+
+_TH_TOK = {}
+
+
+def th_tokenizer(words):
+    from pythainlp.tokenize import word_tokenize
+    from pythainlp.util import Trie
+    trie = Trie(words)
+
+    def tok(text):
+        return [t for t in word_tokenize(text, custom_dict=trie, engine="newmm", keep_whitespace=False) if t.strip() and not re.match(r"^[\W_]+$", t)]
+    return tok
+
+
 def attribute(forms, fmap, norm, cfg, lem, capstat=None, entries_ok=()):
     """Surface-form counts -> headword counts, splitting ambiguous forms."""
     mass = collections.Counter()
@@ -395,6 +451,8 @@ TOKEN_SPLIT = re.compile(r"[\s\.,;:!?\"“”„‘’'()\[\]{}…।॥،؛؟«
 
 
 def tokens(text):
+    if _TH_TOK.get("f"):
+        return _TH_TOK["f"](text)
     return [t for t in TOKEN_SPLIT.split(text) if t]
 
 
@@ -482,6 +540,52 @@ def persian_reading(head, latins):
             if best is None or len(t) < len(best):
                 best = t
     return unicodedata.normalize("NFC", best) if best else None
+
+
+def edit_dist(a, b):
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def thai_skel(t):
+    """Consonants of a romanization, with the Paiboon and Royal Thai spellings of the same sound
+    folded together (g/k, dt/t, bp/p, j/ch ...)."""
+    t = unicodedata.normalize("NFD", t.lower())
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    for a, b in (("bp", "p"), ("dt", "t"), ("ph", "p"), ("th", "t"), ("kh", "k"), ("ch", "j"), ("ng", "N"),
+                 ("g", "k"), ("c", "j"), ("v", "w")):
+        t = t.replace(a, b)
+    return "".join(ch for ch in t if ch.isalpha() and ch not in "aeiouyw\u0254\u025b\u0289\u0259\u026f\u0268h")
+
+
+def thai_reading(head, latins):
+    """A Wiktionary Thai line lists the romanizations of the headword and of the classifiers and
+    related words on the same line, in no fixed order. Keep the one that has the headword's number
+    of syllables and whose consonants are closest to a rough romanization (Royal Thai) of the word."""
+    if not latins:
+        return None
+    from pythainlp.tokenize import syllable_tokenize
+    from pythainlp.transliterate import romanize
+    try:
+        n = len(syllable_tokenize(head, engine="dict"))
+        rough = thai_skel(romanize(head, engine="royin"))
+    except Exception:
+        return None
+    cands = [t for t in dict.fromkeys(latins) if " " not in t]
+    best = None
+    for t in cands:
+        gap = abs(t.count("-") + 1 - n)
+        d = edit_dist(thai_skel(t), rough)
+        # one candidate on the line is almost certainly the headword's own; several need to match well
+        ok = ((gap == 0 and d <= max(2, len(rough) // 2)) or (gap == 1 and d <= max(1, len(rough) // 4))) if len(cands) == 1 else (gap == 0 and d <= max(1, len(rough) // 3))
+        if ok and (best is None or (gap, d) < best[0]):
+            best = ((gap, d), t)
+    return unicodedata.normalize("NFC", best[1]) if best else None
 
 
 DEV_CONS = {"क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "ṅ", "च": "ch", "छ": "chh", "ज": "j", "झ": "jh",
@@ -698,11 +802,15 @@ def build(args):
     ov = load_overrides(lang)
     drop = set(ov.get("drop", []))
     gloss_ov = ov.get("gloss", {})
+    pos_ov = ov.get("pos", {})
 
     log("reading Wiktionary")
     entries, fmap = load_wikt(os.path.join(SRC, cfg["wik"]), norm, lang)
     log("  %d headwords, %d distinct forms" % (len(entries), len(fmap)))
 
+    if cfg.get("thai"):
+        from pythainlp.corpus import thai_words
+        _TH_TOK["f"] = th_tokenizer(set(thai_words()) | {h for h in entries if " " not in h})
     try:
         import simplemma
         lem = lambda w: simplemma.lemmatize(w, lang=lang)
@@ -710,11 +818,18 @@ def build(args):
         lem = lambda w: None
 
     log("frequency")
-    wf = wordfreq_forms(cfg["wf"], 200000)
+    thai_lists = None
+    if cfg.get("thai"):
+        thai_lists = thai_frequency()
+        wf = thai_lists[0]
+    else:
+        wf = wordfreq_forms(cfg["wf"], 200000)
     capstat = cased_stats(cfg) if cfg.get("cased") else None
     ok = {h for h, e in entries.items() if good_blocks(e)}
     m_wf = attribute(wf, fmap, norm, cfg, lem, capstat, ok)
     masses = [(m_wf, 0.5 if cfg["subs"] else 1.0)]
+    if thai_lists:
+        masses = [(m_wf, 0.6), (attribute(thai_lists[1], fmap, norm, cfg, lem, capstat, ok), 0.4)]
     sub = None
     if cfg["subs"]:
         sub = load_subs(os.path.join(SRC, cfg["subs"]))
@@ -770,6 +885,7 @@ def build(args):
         gloss = gloss_ov.get(head) or "; ".join(trim_senses(senses))
         if not gloss or VULGAR_RE.search(gloss):
             continue
+        pos = pos_ov.get(head, pos)
         p, pname = POS_OF.get(pos, ("x", pos))
         card = {"lemma": head, "pos": p, "posName": pname, "gloss": gloss}
         if lang == "de" and pos == "noun":
@@ -779,7 +895,7 @@ def build(args):
         if len(cards) >= args.count:
             break
     log("  %d cards from Wiktionary" % len(cards))
-    if lang in ("fa", "hi") and len(cards) < args.count:
+    if lang in ("fa", "hi", "th", "uk") and len(cards) < args.count and not args.no_tail:
         have = {c["lemma"] for c in cards}
         dt = dict_tail(entries, have, cfg, drop, args.count - len(cards), lang)
         cards += dt
@@ -797,6 +913,12 @@ def build(args):
             rd = persian_reading(card["lemma"], entries.get(card["lemma"], {}).get("latins", []))
         elif lang == "hi":
             rd = hindi_romanize(card["lemma"])
+        elif lang == "th":
+            rd = thai_reading(card["lemma"], entries.get(card["lemma"], {}).get("latins", []))
+        elif lang == "uk":
+            st = entries.get(card["lemma"], {}).get("stressed")
+            if st and norm(st) == norm(card["lemma"]):
+                card["stressed"] = st
         if rd:
             card["reading"] = rd
 
@@ -851,7 +973,7 @@ def build(args):
         c["sentences"] = sents
         nsent += len(sents)
     with_s = sum(1 for c in cards if c["sentences"])
-    ordered_keys = ["id", "rank", "lemma", "pos", "posName", "gloss", "reading", "sentences"]
+    ordered_keys = ["id", "rank", "lemma", "pos", "posName", "gloss", "reading", "stressed", "sentences"]
     cards = [{k: c[k] for k in ordered_keys if k in c} for c in cards]
     deck = {
         "schemaVersion": 2, "id": cfg["id"], "name": cfg["name"] + " Core", "language": lang,
@@ -873,6 +995,8 @@ def build(args):
 ORDERING = {
     "de": "Dictionary forms (infinitives for verbs, nominative singular for nouns, capitalised as in German); nouns show their gender and article. Ordered by a blend of subtitle and web frequency; every inflected form is traced to its headword through Wiktionary's own form lists; names, vulgar words and inflected forms removed.",
     "fa": "Dictionary forms (infinitives for verbs). Ordered by a blend of subtitle and web frequency; every inflected form is traced to its headword through Wiktionary's own form lists; names, vulgar words and inflected forms removed. Cards carry the Wiktionary transliteration where it has one. Wiktionary lists about 6,500 Persian words that occur in the frequency data; the remaining cards (the tail of the deck) come from Persian WordNet, are less reliable, and are ordered by frequency among themselves.",
+    "uk": "Dictionary forms (infinitives for verbs, nominative singular for nouns), with the stress marked on the headword where Wiktionary gives it. Ordered by web and subtitle frequency (wordfreq); every inflected form is traced to its headword through Wiktionary's own form lists; names, vulgar words, Russianisms and inflected forms removed.",
+    "th": "Dictionary words as Wiktionary spells them. Ordered by frequency in the Thai National Corpus (written Thai, so formal and news vocabulary rank a little higher than in speech) blended with the Thai Textbook Corpus; names, vulgar words and affixes removed. Cards carry the Wiktionary romanization with tone marks. Thai has no spaces, so example sentences are split into words with PyThaiNLP to find which words they teach.",
     "hi": "Dictionary forms (the -ना infinitive for verbs, direct singular for nouns). Ordered by web frequency (wordfreq); every inflected form is traced to its headword through Wiktionary's own form lists; names, vulgar words and inflected forms removed. Cards carry a Latin transliteration generated from the Devanagari spelling (schwa deletion applied; approximate).",
 }
 SOURCES = {
@@ -883,6 +1007,12 @@ SOURCES = {
     "fa": {"frequency": "OpenSubtitles 2018 fa via hermitdave/FrequencyWords (CC BY-SA 4.0); wordfreq (Apache-2.0)",
            "glosses": "English Wiktionary via Vuizur/Wiktionary-Dictionaries (CC BY-SA 3.0); the last cards (after the Wiktionary-attested words) are glossed from Persian WordNet (free to use) and Princeton WordNet 3.0",
            "sentences": "Tatoeba (CC BY 2.0 FR)"},
+    "uk": {"frequency": "wordfreq (Apache-2.0)",
+           "glosses": "English Wiktionary via Vuizur/Wiktionary-Dictionaries (CC BY-SA 3.0)",
+           "sentences": "Tatoeba (CC BY 2.0 FR)"},
+    "th": {"frequency": "Thai National Corpus and Thai Textbook Corpus word counts, bundled in PyThaiNLP (CC0 / Apache-2.0)",
+           "glosses": "English Wiktionary via Vuizur/Wiktionary-Dictionaries (CC BY-SA 3.0)",
+           "sentences": "Tatoeba (CC BY 2.0 FR); word splitting by PyThaiNLP (Apache-2.0)"},
     "hi": {"frequency": "wordfreq (Apache-2.0)",
            "glosses": "English Wiktionary via Vuizur/Wiktionary-Dictionaries (CC BY-SA 3.0)",
            "sentences": "Tatoeba (CC BY 2.0 FR)"},
@@ -894,6 +1024,7 @@ def main():
     ap.add_argument("--lang", required=True, choices=sorted(LANGS))
     ap.add_argument("--count", type=int, default=10000)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--no-tail", action="store_true", help="stop at the words the frequency data attests")
     build(ap.parse_args())
 
 

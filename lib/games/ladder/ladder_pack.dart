@@ -68,7 +68,7 @@ const List<Lifeline> kGenericLifelines = [
 /// Languages whose sentences have no spaces between words: a sentence-gap
 /// question cannot find the lemma as a word of its own there, so their generic
 /// packs use vocabulary questions at those rungs instead.
-const Set<String> _noSentenceGaps = {'zh', 'ja'};
+const Set<String> _noSentenceGaps = {'zh', 'ja', 'th'};
 
 /// Picture-book words by their short English meaning, for packs that cannot
 /// list lemmas. The builder matches them against each card's short gloss

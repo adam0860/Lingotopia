@@ -145,6 +145,30 @@ class AzureTtsProvider implements TtsProvider {
       TtsVoice(id: 'hi-IN-MadhurNeural', displayName: 'Madhur',
           languageTag: 'hi-IN', isNeural: true, gender: 'Male'),
     ],
+    'uk-ua': [
+      TtsVoice(id: 'uk-UA-PolinaNeural', displayName: 'Polina',
+          languageTag: 'uk-UA', isNeural: true, gender: 'Female'),
+      TtsVoice(id: 'uk-UA-OstapNeural', displayName: 'Ostap',
+          languageTag: 'uk-UA', isNeural: true, gender: 'Male'),
+    ],
+    'sv-se': [
+      TtsVoice(id: 'sv-SE-SofieNeural', displayName: 'Sofie',
+          languageTag: 'sv-SE', isNeural: true, gender: 'Female'),
+      TtsVoice(id: 'sv-SE-MattiasNeural', displayName: 'Mattias',
+          languageTag: 'sv-SE', isNeural: true, gender: 'Male'),
+    ],
+    'nl-nl': [
+      TtsVoice(id: 'nl-NL-ColetteNeural', displayName: 'Colette',
+          languageTag: 'nl-NL', isNeural: true, gender: 'Female'),
+      TtsVoice(id: 'nl-NL-MaartenNeural', displayName: 'Maarten',
+          languageTag: 'nl-NL', isNeural: true, gender: 'Male'),
+    ],
+    'th-th': [
+      TtsVoice(id: 'th-TH-PremwadeeNeural', displayName: 'Premwadee',
+          languageTag: 'th-TH', isNeural: true, gender: 'Female'),
+      TtsVoice(id: 'th-TH-NiwatNeural', displayName: 'Niwat',
+          languageTag: 'th-TH', isNeural: true, gender: 'Male'),
+    ],
   };
 
   List<TtsVoice> _fallbackVoices(String languageTag) {

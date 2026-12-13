@@ -29,6 +29,12 @@
 #   Open Multilingual Wordnet (Persian) + Princeton WordNet 3.0, via NLTK data
 #                              Persian WordNet: free to use; WordNet: Princeton licence
 #
+#   Wiktionary uk-en, th-en    Vuizur export, CC BY-SA 3.0
+#   OpenSubtitles sv, nl lists hermitdave/FrequencyWords, CC BY-SA 4.0
+#   FreeDict swe-eng, eng-swe, nld-eng, eng-nld   GPL (Debian packages dict-freedict-*)
+#   Open Multilingual Wordnet (Swedish, Dutch) + Princeton WordNet 3.0, via NLTK data
+#   UniMorph swe, nld          CC BY-SA 3.0
+#
 # Usage:  bash tools/fetch_sources.sh
 
 set -euo pipefail
@@ -241,3 +247,67 @@ get "$VUIZUR/Hindi-English%20Wiktionary%20dictionary.tsv" "hi/hi_en.tsv"
 # Hindi frequency comes from wordfreq alone (no subtitle list is used).
 get "$HELSINKI/eng-hin/test.txt" "hi/eng-hin-test.txt"
 get "${HELSINKI%/test}/dev/eng-hin/dev.txt" "hi/eng-hin-dev.txt"
+
+echo "Ukrainian"
+mkdir -p "$DEST/uk"
+get "$VUIZUR/Ukrainian-English%20Wiktionary%20dictionary.tsv" "uk/uk_en.tsv"
+get "$HELSINKI/eng-ukr/test.txt" "uk/eng-ukr-test.txt"
+get "${HELSINKI%/test}/dev/eng-ukr/dev.txt" "uk/eng-ukr-dev.txt"
+
+echo "Thai"
+mkdir -p "$DEST/th"
+get "$VUIZUR/Thai-English%20Wiktionary%20dictionary.tsv" "th/th_en.tsv"
+# Thai frequency comes from PyThaiNLP's bundled corpus counts (pip install pythainlp python-crfsuite).
+# Tatoeba has no dev split for Thai, only the test file.
+get "$HELSINKI/eng-tha/test.txt" "th/eng-tha-test.txt"
+
+echo "Swedish and Dutch"
+mkdir -p "$DEST/sv" "$DEST/nl" "$DEST/freedict" "$DEST/um"
+get "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/sv/sv_full.txt" "sv/subtitles_sv_full.txt"
+get "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/nl/nl_full.txt" "nl/subtitles_nl_full.txt"
+get "$HELSINKI/eng-swe/test.txt" "sv/eng-swe-test.txt"
+get "${HELSINKI%/test}/dev/eng-swe/dev.txt" "sv/eng-swe-dev.txt"
+get "$HELSINKI/eng-nld/test.txt" "nl/eng-nld-test.txt"
+get "${HELSINKI%/test}/dev/eng-nld/dev.txt" "nl/eng-nld-dev.txt"
+# FreeDict comes as Debian packages (dictd format); apt-get download needs no root.
+if [ ! -s "$DEST/freedict/freedict-swe-eng.dict.dz" ]; then
+  echo "  fetching FreeDict packages"
+  TMP="$(mktemp -d)"
+  (cd "$TMP" && apt-get download dict-freedict-swe-eng dict-freedict-eng-swe dict-freedict-nld-eng dict-freedict-eng-nld)
+  for deb in "$TMP"/*.deb; do dpkg -x "$deb" "$TMP/x"; done
+  cp "$TMP"/x/usr/share/dictd/* "$DEST/freedict/"
+  rm -rf "$TMP"
+else
+  echo "  have freedict"
+fi
+# Swedish and Dutch WordNets plus Princeton WordNet: the same NLTK packages as the Persian tail.
+OMW="$DEST/omw"
+if [ -s "$OMW/swe/wn-data-swe.tab" ] && [ -s "$OMW/nld/wn-data-nld.tab" ] && [ -s "$OMW/wordnet/data.noun" ]; then
+  echo "  have omw/swe, omw/nld"
+else
+  echo "  fetching Swedish and Dutch WordNet (NLTK data)"
+  mkdir -p "$OMW"
+  NLTK="https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora"
+  TMP="$(mktemp -d)"
+  curl -fsSL --retry 3 "$NLTK/omw-1.4.zip" -o "$TMP/omw.zip"
+  curl -fsSL --retry 3 "$NLTK/wordnet.zip" -o "$TMP/wordnet.zip"
+  python3 - "$TMP" "$OMW" <<'PY'
+import sys, zipfile, shutil, os
+tmp, omw = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(os.path.join(tmp, "omw.zip")) as z:
+    z.extractall(tmp)
+with zipfile.ZipFile(os.path.join(tmp, "wordnet.zip")) as z:
+    z.extractall(tmp)
+for src, dst in ((os.path.join(tmp, "omw-1.4", "swe"), os.path.join(omw, "swe")),
+                 (os.path.join(tmp, "omw-1.4", "nld"), os.path.join(omw, "nld")),
+                 (os.path.join(tmp, "wordnet"), os.path.join(omw, "wordnet"))):
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+PY
+  rm -rf "$TMP"
+fi
+# UniMorph inflection tables (used for part of speech only)
+for l in swe nld; do
+  if [ -s "$DEST/um/$l/$l" ]; then echo "  have um/$l"; else
+    rm -rf "$DEST/um/$l"; git clone --depth 1 -q "https://github.com/unimorph/$l" "$DEST/um/$l"; fi
+done

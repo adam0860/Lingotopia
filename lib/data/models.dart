@@ -297,6 +297,38 @@ class DeckDescriptor {
       flag: '🇮🇳',
       approxCards: 10000,
     ),
+    DeckDescriptor(
+      id: 'uk_core',
+      assetPath: 'assets/decks/ukrainian_core.json',
+      languageName: 'Ukrainian',
+      languageTag: 'uk-UA',
+      flag: '🇺🇦',
+      approxCards: 10000,
+    ),
+    DeckDescriptor(
+      id: 'sv_core',
+      assetPath: 'assets/decks/swedish_core.json',
+      languageName: 'Swedish',
+      languageTag: 'sv-SE',
+      flag: '🇸🇪',
+      approxCards: 9443,
+    ),
+    DeckDescriptor(
+      id: 'nl_core',
+      assetPath: 'assets/decks/dutch_core.json',
+      languageName: 'Dutch',
+      languageTag: 'nl-NL',
+      flag: '🇳🇱',
+      approxCards: 10000,
+    ),
+    DeckDescriptor(
+      id: 'th_core',
+      assetPath: 'assets/decks/thai_core.json',
+      languageName: 'Thai',
+      languageTag: 'th-TH',
+      flag: '🇹🇭',
+      approxCards: 8793,
+    ),
   ];
 
   static DeckDescriptor byId(String id) =>

@@ -26,6 +26,10 @@ class AppIconKeys {
     'de': 'ß',
     'fa': 'پ',
     'hi': 'अ',
+    'uk': 'Ї',
+    'sv': 'Å',
+    'nl': 'IJ',
+    'th': 'ก',
   };
 
   /// The character in the speech bubble, by key.

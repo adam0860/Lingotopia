@@ -2,7 +2,7 @@
 
 Explore. Learn. Play.
 
-A cross-platform language learning app: a spaced-repetition engine, thirteen
+A cross-platform language learning app: a spaced-repetition engine, nineteen
 vocabulary decks of up to 10,000 words each with tappable in-context sentences, lessons, four games, a
 text-to-speech layer built around cached neural voices, and an experience
 system (XP, levels, daily goal, streak with freezes, 75 trophies) that ties
@@ -214,9 +214,9 @@ nothing above that layer changes.
 
 ## The decks
 
-Sixteen decks ship bundled (fifteen languages plus a second Arabic variety), about 45 MB of card data. Eleven of them hold **10,000 words**, Russian holds **13,675** (its 10,000 core words plus the 3,675 military terms and acronyms
+Twenty decks ship bundled (nineteen languages plus a second Arabic variety), about 55 MB of card data. Fifteen of them hold **10,000 words**, Russian holds **13,675** (its 10,000 core words plus the 3,675 military terms and acronyms
 that were not already in it, appended as `ru_10001`+), and
-Persian holds 9,860, Swahili 7,341 and Egyptian Arabic 5,643 words (see "Growing the decks to 10,000 words" below).
+Persian holds 9,860, Swedish 9,443, Thai 8,793, Swahili 7,341 and Egyptian Arabic 5,643 words (see "Growing the decks to 10,000 words" below).
 
 | Deck             | Cards | With sentences | Extra field                |
 |------------------|-------|----------------|----------------------------|
@@ -236,6 +236,10 @@ Persian holds 9,860, Swahili 7,341 and Egyptian Arabic 5,643 words (see "Growing
 | German           | 10,000 | 8,036 (80%)   | article (der/die/das) on every noun (4,985 nouns) |
 | Persian (Farsi)  | 9,860 | 2,161 (22%)    | Latin transliteration on 5,139 cards; right to left |
 | Hindi            | 10,000 | 2,277 (23%)   | Latin transliteration on 9,987 cards |
+| Ukrainian        | 10,000 | 5,656 (57%)   | stress marks on 9,457 words |
+| Swedish          | 9,443 | 4,043 (43%)    | en / ett on 3,369 nouns |
+| Dutch            | 10,000 | 6,086 (61%)   | de / het on 1,536 nouns |
+| Thai             | 8,793 | 776 (9%)       | romanization with tone marks on 8,346 cards |
 
 The first 5,000 cards of every deck are very well covered by example sentences (96-100%); the extension is covered only as far as the open
 sentence sources allow (13% of the new Korean cards, 6% of the Tagalog ones, 75% of the Spanish ones). A card without a sentence simply
@@ -253,7 +257,30 @@ NLP stack (see below). Mandarin comes from `tools/generate_deck_chinese.py`
 below). Turkish comes from `tools/generate_deck_turkish.py` and Portuguese from
 `tools/generate_deck_portuguese.py` (see "Turkish" and "Portuguese" below).
 German, Persian and Hindi come from one generator, `tools/generate_deck_new.py`
-(see "German, Persian and Hindi" below).
+(see "German, Persian and Hindi" below); the same generator builds Ukrainian and Thai (see "Ukrainian, Swedish, Dutch and Thai"
+below). Swedish and Dutch come from `tools/generate_deck_nlsv.py`.
+
+### Ukrainian, Swedish, Dutch and Thai (v2.22)
+
+- **Ukrainian** is built like German, Persian and Hindi: Wiktionary's inflection lists trace each form to its headword, frequency is wordfreq,
+  and 9,457 headwords carry the stress mark Wiktionary gives them (the voice `uk-UA-PolinaNeural` is not told about the accent, as with Russian).
+  Words Wiktionary marks as Russianisms or surzhyk are dropped; the word "Russian" itself is not a filter, so Russian-language words stay. Sentences: Tatoeba.
+- **Thai** has no spaces between words. Frequency is the Thai National Corpus (blended with the Thai Textbook Corpus) bundled in PyThaiNLP, which
+  attests only 8,793 words that Wiktionary also has, so **the deck stops at 8,793 rather than padding to 10,000**. Each card has the Wiktionary
+  romanization with tone marks: a Wiktionary line lists the romanizations of the word *and* of related words, so the generator keeps the one
+  whose syllable count and consonants fit the Thai spelling (`thai_reading`) and leaves `reading` out otherwise (447 cards; mostly Sanskrit-derived
+  words). Only 1,103 Tatoeba sentences exist, so **just 9% of the cards have a sentence**, and the sentence games skip the rest. The top 300 function
+  words (เป็น, ไม่, แต่ ...) were glossed by hand in `tools/overrides/th.json` because Wiktionary's first sense for them is often wrong.
+  Thai packs use vocabulary questions in place of sentence-gap ones (`_noSentenceGaps`).
+- **Swedish and Dutch**: the Wiktionary export this project uses has no Swedish or Dutch dictionary, so the glosses are assembled from
+  FreeDict (swe-eng, eng-swe, nld-eng, eng-nld; GPL), the Swedish and Dutch WordNets through the Open Multilingual Wordnet joined to Princeton WordNet,
+  and UniMorph (part of speech), and then **written by hand where those have nothing** (`tools/overrides/sv_words_*.tsv`, `nl_words_00.tsv`:
+  about 2,900 Swedish and 900 Dutch entries, including everything in the 1,300 most frequent Swedish words and the 900 most frequent Dutch ones).
+  Candidates are frequency-ranked after simplemma lemmatisation. Swedish ends at 9,443 because beyond that the unglossed words are names and
+  English words. **None of these glosses has been checked by a native speaker; the automatic ones for rarer words are the least precise** (WordNet
+  synonym lists, picked by frequency of the English word). Swedish `en`/`ett` comes from the definite forms in subtitle counts (-en / -et) and is shown only
+  when the evidence is clear, or from the hand-written entries; Dutch `de`/`het` is shown for the hand-written entries and for words with reliable
+  endings (-heid, -ing, -tie, -je ...) only.
 
 ### German, Persian and Hindi: Wiktionary's own inflection lists do the lemmatising
 
@@ -687,6 +714,14 @@ python3 tools/generate_deck_new.py --lang de --count 10000 --out assets/decks/ge
 python3 tools/generate_deck_new.py --lang fa --count 10000 --out assets/decks/persian_core.json   # yields 9,860
 python3 tools/generate_deck_new.py --lang hi --count 10000 --out assets/decks/hindi_core.json
 
+# Ukrainian, Thai: same generator (Thai also needs: pip install pythainlp python-crfsuite)
+python3 tools/generate_deck_new.py --lang uk --count 10000 --no-tail --out assets/decks/ukrainian_core.json
+python3 tools/generate_deck_new.py --lang th --count 10000 --no-tail --out assets/decks/thai_core.json   # yields 8,793
+
+# Swedish, Dutch: FreeDict + WordNet + hand-written glosses (pip install wordfreq simplemma)
+python3 tools/generate_deck_nlsv.py --lang sv --out assets/decks/swedish_core.json   # yields 9,443
+python3 tools/generate_deck_nlsv.py --lang nl --out assets/decks/dutch_core.json
+
 # Arabic uses a separate generator and CAMeL Tools' databases
 pip install camel-tools
 camel_data -i morphology-db-msa-r13
@@ -752,6 +787,15 @@ Five stages:
 | German noun gender | german-nouns (gambolputty) | CC BY-SA 4.0 |
 | Persian tail glosses | Persian WordNet via the Open Multilingual Wordnet; Princeton WordNet 3.0 | free to use; Princeton WordNet licence |
 | German, Persian, Hindi sentences | Tatoeba (deu-eng, eng-fas, eng-hin) | CC BY 2.0 FR |
+| Ukrainian, Thai glosses and forms | English Wiktionary (Vuizur uk-en, th-en) | CC BY-SA 3.0 |
+| Ukrainian frequency | wordfreq | Apache 2.0 |
+| Thai frequency | Thai National Corpus and Thai Textbook Corpus counts bundled in PyThaiNLP; word splitting by PyThaiNLP | CC0 / Apache 2.0 |
+| Swedish, Dutch glosses | FreeDict swe-eng, eng-swe, nld-eng, eng-nld | **GPL** (see the FreeDict packages) |
+| Swedish, Dutch glosses | Swedish WordNet (SALDO) and Open Dutch WordNet via the Open Multilingual Wordnet; Princeton WordNet 3.0 | CC BY 3.0; CC BY-SA 4.0; Princeton WordNet licence |
+| Swedish, Dutch part of speech | UniMorph swe, nld | CC BY-SA 3.0 |
+| Swedish, Dutch frequency | OpenSubtitles sv, nl lists (hermitdave/FrequencyWords); wordfreq; simplemma lemmatiser | CC BY-SA 4.0; Apache 2.0; MIT |
+| Swedish, Dutch hand-written glosses | written for Lingotopia (`tools/overrides/sv_words_*.tsv`, `nl_words_*.tsv`) | not reviewed by a native speaker |
+| Ukrainian, Swedish, Dutch, Thai sentences | Tatoeba (eng-ukr, eng-swe, eng-nld, eng-tha) | CC BY 2.0 FR |
 | Portuguese glosses | English Wiktionary (Vuizur pt-en) | CC BY-SA 3.0 |
 | Portuguese frequency | OpenSubtitles pt-br list (hermitdave/FrequencyWords); wordfreq | CC BY-SA 4.0; Apache 2.0 |
 | Portuguese NLP | spaCy `pt_core_news_sm` | CC BY-SA 4.0 |

@@ -33,9 +33,9 @@ void main() {
       });
     }
 
-    test('eleven languages have 10,000 words; Swahili, Egyptian Arabic and Persian '
-        'fewer; Russian 10,000 plus its military cards', () {
-      const shorter = {'arz_core', 'sw_core', 'fa_core'};
+    test('fifteen languages have 10,000 words; Swahili, Egyptian Arabic, Persian, '
+        'Swedish and Thai fewer; Russian 10,000 plus its military cards', () {
+      const shorter = {'arz_core', 'sw_core', 'fa_core', 'sv_core', 'th_core'};
       for (final d in DeckDescriptor.all) {
         if (d.id == 'ru_core') {
           expect(d.approxCards, greaterThanOrEqualTo(10000));

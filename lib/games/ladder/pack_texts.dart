@@ -56,6 +56,10 @@ class PackTexts {
     'de': german,
     'fa': persian,
     'hi': hindi,
+    'uk': ukrainian,
+    'sv': swedish,
+    'nl': dutch,
+    'th': thai,
   };
 
   /// Used for a language with no texts of its own: English friends and lines.
@@ -285,6 +289,182 @@ class PackTexts {
         FriendLine('Hmm… Ich weiß es nicht. Vielleicht {L}?', "Hmm… I don't know. Maybe {L}?"),
         FriendLine('Ehrlich gesagt, nur eine Vermutung: {L}.',
             "Honestly, it's just a guess: {L}."),
+      ],
+    },
+  );
+
+  static const PackTexts ukrainian = PackTexts(
+    hostIntro: FriendLine(
+      'Ласкаво просимо! П’ятнадцять запитань. Один мільйон балів.',
+      'Welcome! Fifteen questions. One million points.',
+    ),
+    friends: [
+      Friend(
+        id: 'olena',
+        name: 'Olena',
+        nameTarget: 'Олена',
+        role: 'Ukrainian teacher',
+        strengths: _artsAndLanguage,
+      ),
+      Friend(
+        id: 'andriy',
+        name: 'Andriy',
+        nameTarget: 'Андрій',
+        role: 'Engineer',
+        strengths: _scienceAndNature,
+      ),
+      Friend(
+        id: 'kovalenko',
+        name: 'Professor Kovalenko',
+        nameTarget: 'Професор Коваленко',
+        role: 'Historian',
+        strengths: _historyAndSociety,
+      ),
+    ],
+    friendLines: {
+      FriendMood.sure: [
+        FriendLine('Це точно {L}!', 'It\'s definitely {L}!'),
+        FriendLine('Це легко. Звісно, {L}!', 'That\'s easy. {L}, of course!'),
+      ],
+      FriendMood.unsure: [
+        FriendLine('Мабуть, це {L}, але є сумніви.', 'It\'s probably {L}, but there are doubts.'),
+        FriendLine('Імовірно, {L}.', 'Probably {L}.'),
+      ],
+      FriendMood.guess: [
+        FriendLine('Хм… Не знаю. Може, {L}?', 'Hmm… I don\'t know. Maybe {L}?'),
+        FriendLine('Чесно кажучи, це лише здогад: {L}.', 'Honestly, it\'s just a guess: {L}.'),
+      ],
+    },
+  );
+
+  static const PackTexts swedish = PackTexts(
+    hostIntro: FriendLine(
+      'Välkommen! Femton frågor. En miljon poäng.',
+      'Welcome! Fifteen questions. One million points.',
+    ),
+    friends: [
+      Friend(
+        id: 'anna',
+        name: 'Anna',
+        nameTarget: 'Anna',
+        role: 'Swedish teacher',
+        strengths: _artsAndLanguage,
+      ),
+      Friend(
+        id: 'erik',
+        name: 'Erik',
+        nameTarget: 'Erik',
+        role: 'Engineer',
+        strengths: _scienceAndNature,
+      ),
+      Friend(
+        id: 'lindqvist',
+        name: 'Professor Lindqvist',
+        nameTarget: 'Professor Lindqvist',
+        role: 'Historian',
+        strengths: _historyAndSociety,
+      ),
+    ],
+    friendLines: {
+      FriendMood.sure: [
+        FriendLine('Jag är säker! Det är {L}.', 'I\'m sure! It\'s {L}.'),
+        FriendLine('Det är lätt. Förstås {L}!', 'That\'s easy. {L}, of course!'),
+      ],
+      FriendMood.unsure: [
+        FriendLine('Jag tror att det är {L}, men jag är tveksam.', 'I think it\'s {L}, but I\'m not sure.'),
+        FriendLine('Förmodligen {L}.', 'Probably {L}.'),
+      ],
+      FriendMood.guess: [
+        FriendLine('Hmm… Jag vet inte. Kanske {L}?', 'Hmm… I don\'t know. Maybe {L}?'),
+        FriendLine('Ärligt talat, bara en gissning: {L}.', 'Honestly, just a guess: {L}.'),
+      ],
+    },
+  );
+
+  static const PackTexts dutch = PackTexts(
+    hostIntro: FriendLine(
+      'Welkom! Vijftien vragen. Een miljoen punten.',
+      'Welcome! Fifteen questions. One million points.',
+    ),
+    friends: [
+      Friend(
+        id: 'sanne',
+        name: 'Sanne',
+        nameTarget: 'Sanne',
+        role: 'Dutch teacher',
+        strengths: _artsAndLanguage,
+      ),
+      Friend(
+        id: 'daan',
+        name: 'Daan',
+        nameTarget: 'Daan',
+        role: 'Engineer',
+        strengths: _scienceAndNature,
+      ),
+      Friend(
+        id: 'devries',
+        name: 'Professor De Vries',
+        nameTarget: 'Professor De Vries',
+        role: 'Historian',
+        strengths: _historyAndSociety,
+      ),
+    ],
+    friendLines: {
+      FriendMood.sure: [
+        FriendLine('Ik weet het zeker! Het is {L}.', 'I\'m sure! It\'s {L}.'),
+        FriendLine('Dat is makkelijk. Natuurlijk {L}!', 'That\'s easy. {L}, of course!'),
+      ],
+      FriendMood.unsure: [
+        FriendLine('Ik denk dat het {L} is, maar ik twijfel.', 'I think it\'s {L}, but I have my doubts.'),
+        FriendLine('Waarschijnlijk {L}.', 'Probably {L}.'),
+      ],
+      FriendMood.guess: [
+        FriendLine('Hmm… Ik weet het niet. Misschien {L}?', 'Hmm… I don\'t know. Maybe {L}?'),
+        FriendLine('Eerlijk gezegd is het maar een gok: {L}.', 'Honestly, it\'s just a guess: {L}.'),
+      ],
+    },
+  );
+
+  static const PackTexts thai = PackTexts(
+    hostIntro: FriendLine(
+      'ยินดีต้อนรับ! สิบห้าคำถาม หนึ่งล้านคะแนน',
+      'Welcome! Fifteen questions. One million points.',
+    ),
+    friends: [
+      Friend(
+        id: 'mali',
+        name: 'Mali',
+        nameTarget: 'มะลิ',
+        role: 'Thai teacher',
+        strengths: _artsAndLanguage,
+      ),
+      Friend(
+        id: 'somchai',
+        name: 'Somchai',
+        nameTarget: 'สมชาย',
+        role: 'Engineer',
+        strengths: _scienceAndNature,
+      ),
+      Friend(
+        id: 'prasert',
+        name: 'Professor Prasert',
+        nameTarget: 'ศาสตราจารย์ประเสริฐ',
+        role: 'Historian',
+        strengths: _historyAndSociety,
+      ),
+    ],
+    friendLines: {
+      FriendMood.sure: [
+        FriendLine('มั่นใจเลย! ข้อ {L}', 'I\'m sure! It\'s {L}.'),
+        FriendLine('ง่ายมาก ข้อ {L} แน่นอน', 'That\'s easy. {L}, of course!'),
+      ],
+      FriendMood.unsure: [
+        FriendLine('น่าจะเป็นข้อ {L} แต่ก็ไม่แน่ใจ', 'It\'s probably {L}, but I\'m not sure.'),
+        FriendLine('คงจะเป็นข้อ {L}', 'Probably {L}.'),
+      ],
+      FriendMood.guess: [
+        FriendLine('อืม… ไม่รู้เหมือนกัน หรือจะเป็นข้อ {L}?', 'Hmm… I don\'t know. Maybe {L}?'),
+        FriendLine('พูดตามตรง เดาเอาว่าข้อ {L}', 'Honestly, it\'s just a guess: {L}.'),
       ],
     },
   );
