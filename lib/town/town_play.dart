@@ -375,7 +375,13 @@ extension TownPlay on TownEngine {
     _setAct(PlayerAct.pet, seconds: 5);
     _toastLine(content.word(m.animal!));
     _petKey = m.animal;
-    _afterAction('pet');
+    // in the zoo you feed the animals, in the aquarium and the reserve you watch them
+    _petVerb = switch (rt.def.id) {
+      'zoo' => 'feed',
+      'aquarium' || 'wild' => 'watch',
+      _ => 'pet',
+    };
+    _afterAction(_petVerb);
   }
 
   void _chatVisitor(Mob m) {
@@ -588,7 +594,7 @@ extension TownPlay on TownEngine {
     if (_fishing != null || act == PlayerAct.fish) return 'fish';
     if (act == PlayerAct.sweep) return 'sweep';
     if (act == PlayerAct.water) return 'water';
-    if (act == PlayerAct.pet) return 'pet';
+    if (act == PlayerAct.pet) return _petVerb;
     if (rt.def.id == 'store') return 'shop';
     if (_sinceMoved < 1.0) {
       final g = rt.def.groundAt(player.tx, player.ty);

@@ -18,7 +18,9 @@ class TownSprites {
   static const String _chars =
       '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-  static const List<String> _animals = ['dog', 'cat', 'chicken', 'duck', 'bird', 'rabbit', 'deer', 'squirrel'];
+  /// The animals whose `<name>_0` / `<name>_1` frames get a mirrored copy; sprites.json lists them under
+  /// "animals" (this fallback is the original eight).
+  static Set<String> _animals = {'dog', 'cat', 'chicken', 'duck', 'bird', 'rabbit', 'deer', 'squirrel'};
 
   ui.Image? operator [](String name) => _images[name];
 
@@ -29,13 +31,15 @@ class TownSprites {
     final person = RegExp(r'^(.+)_l([0-2])$').firstMatch(name);
     if (person != null) return '${person.group(1)}_r${person.group(2)}';
     if (name.startsWith('car_')) return '${name}_flip';
-    final animal = RegExp(r'^([a-z]+)_([01])$').firstMatch(name);
+    final animal = RegExp(r'^([a-z_]+)_([01])$').firstMatch(name);
     if (animal != null && _animals.contains(animal.group(1))) return '${name}_flip';
     return null;
   }
 
   static Future<TownSprites> load(String raw) async {
     final root = json.decode(raw) as Map<String, dynamic>;
+    final listed = root['animals'];
+    if (listed is List && listed.isNotEmpty) _animals = listed.cast<String>().toSet();
     final sprites = root['s'] as Map<String, dynamic>;
     final images = <String, ui.Image>{};
     final pending = <Future<void>>[];

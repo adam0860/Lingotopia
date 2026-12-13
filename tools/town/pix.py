@@ -44,6 +44,7 @@ class Img:
         return o
 
     def px(self, x, y, c):
+        x, y = int(x), int(y)
         if 0 <= x < self.w and 0 <= y < self.h:
             self.a[y, x] = rgba(c)
 
@@ -51,6 +52,7 @@ class Img:
         return tuple(int(v) for v in self.a[y, x])
 
     def rect(self, x, y, w, h, c):
+        x, y, w, h = int(x), int(y), int(w), int(h)
         for yy in range(y, y + h):
             for xx in range(x, x + w):
                 self.px(xx, yy, c)

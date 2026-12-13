@@ -22,6 +22,7 @@ import content_phrases2 as P2
 import mall_phrases as MP
 import content_mall as CM
 import verbs_build as VB
+import content_places as CP
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "assets", "town", "content.json")
@@ -85,6 +86,20 @@ def build():
     T.NPCS.update(mall["npcs"])
     topics.update(mall["topics"])
     T.ZONES.update(mall["zones"])
+
+    # the Avenue: zoo, wildlife park, military base, church, restaurants
+    places = CP.build({c["id"]: c for c in concepts}, phrases)
+    concepts.extend(places["words"])
+    by_id.update({c["id"]: c for c in places["words"]})
+    T.ORDER_FORMS.setdefault("ru", {}).update(places["acc"])
+    for pid, p in places["phrases"].items():
+        assert pid not in phrases, "duplicate phrase " + pid
+        phrases[pid] = p
+    T.NPCS.update(places["npcs"])
+    topics.update(places["topics"])
+    T.ZONES.update(places["zones"])
+    mall["shops"].update(places["shops"])
+    mall["prices"] |= places["prices"]
 
     # Russian order forms for "I'd like ..."
     for c in concepts:
@@ -213,10 +228,10 @@ def check(doc, sprites):
     for pid, p in ph.items():
         for female in (False, True):
             ru = VB.expand_gender(p["t"]["ru"], female)
-            for w in re.findall(r"[Ѐ-ӿ́]+", PLACE.sub("", ru)):
+            for w in re.findall(r"[Ѐ-ӿ́]+(?:-[Ѐ-ӿ́]+)*", PLACE.sub("", ru)):
                 if "ё" in w or "Ё" in w or ACUTE in w:
                     continue
-                if sum(1 for ch in w if ch in vow) >= 2:
+                if any(sum(1 for ch in part if ch in vow) >= 2 for part in w.split("-")):
                     errs.append("phrase %s: no stress on %r" % (pid, w))
         for l in LANGS:
             if "{" in PLACE.sub("", p["t"][l]).replace("{", "", 0) and not VB.GENDER.search(p["t"][l]):

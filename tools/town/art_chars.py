@@ -30,6 +30,25 @@ SPECS = {
     "cook0": dict(hair="#4a3322", skin="#e0a878", shirt="#f8f8fb", pants="#3a3e46", style="short", hat="chef", apron=True, stache="#4a3322", shoes="#2b2230"),
     "cook1": dict(hair="#2a2230", skin="#f1c9a0", shirt="#f8f8fb", pants="#2b2f36", style="long", hat="chef", apron=True, shoes="#2b2230"),
     "guard": dict(hair="#2a2230", skin="#c98f5d", shirt="#2f3a5a", pants="#1f2638", style="short", hat="guard", vest="#2b2f3a", stache="#2a2230", shoes="#1a1a22"),
+    "soldier": dict(hair="#3a2a22", skin="#d9a373", shirt="#5a7a3a", pants="#4a6a2e", style="short", hat="army", vest="#6b8a45", shoes="#2b2230"),
+    "soldier2": dict(hair="#2a2230", skin="#c98f5d", shirt="#6a7a4a", pants="#54633a", style="short", hat="army", hatc="#6a7a4a", shoes="#2b2230"),
+    "recruit": dict(hair="#e0b84a", skin="#f6d3b3", shirt="#6a8a4a", pants="#4a5a3a", style="short", hat="army", hatc="#6a8a4a", shoes="#2b2230"),
+    "officer": dict(hair="#4a3322", skin="#e0a878", shirt="#2f4a3a", pants="#243a2e", style="short", hat="peak", hatc="#2f4a3a", stache="#4a3322", shoes="#10131c"),
+    "sergeant": dict(hair="#2a2230", skin="#c98f5d", shirt="#5a6a3a", pants="#3f4a2a", style="short", hat="ranger", hatc="#6a5a2a", stache="#2a2230", shoes="#10131c"),
+    "pilot": dict(hair="#5a3a24", skin="#f1c9a0", shirt="#4a6a9a", pants="#3a5a8a", style="short", hat="cap2", hatc="#2f3a5a", glasses=True, shoes="#2b2230"),
+    "mechanic": dict(hair="#2a2230", skin="#d9a373", shirt="#6b7a8a", pants="#4a5a6a", style="short", hat="cap", hatc="#8a929c", vest="#f28c28", stache="#4a3322", shoes="#2b2230"),
+    "medic": dict(hair="#7a3a22", skin="#f1c9a0", shirt="#f4f4f4", pants="#5a7a3a", style="pony", hat="army", hatc="#6b8a45", vest="#e8433f", shoes="#2b2230"),
+    "ranger": dict(hair="#7a3a22", skin="#e0a878", shirt="#5a8a4a", pants="#6b5a3a", style="short", hat="ranger", hatc="#7a6a3a", stache="#7a3a22", shoes="#5a3d25"),
+    "camper": dict(hair="#2a2230", skin="#d9a373", shirt="#d9822b", pants="#3b4a6b", style="long", hat="bucket", hatc="#4a8a4a", shoes="#5a3d25"),
+    "keeper": dict(hair="#5a3a24", skin="#f1c9a0", shirt="#c9b070", pants="#6b5a3a", style="pony", hat="cap", hatc="#c9b070", shoes="#5a3d25"),
+    "keeper2": dict(hair="#2a2230", skin="#c98f5d", shirt="#7a9a5a", pants="#6b5a3a", style="short", hat="cap", hatc="#7a9a5a", stache="#2a2230", shoes="#5a3d25"),
+    "vet": dict(hair="#6b3a2a", skin="#f6d3b3", shirt="#f8f8fb", pants="#3aa89a", style="bun", glasses=True, shoes="#f4f4f4"),
+    "priest": dict(hair="#cfcfd6", skin="#f1c9a0", shirt="#2b2a36", pants="#2b2a36", style="short", dress=True, collar=True, glasses=True, shoes="#10131c"),
+    "organist": dict(hair="#9a5a8a", skin="#e0a878", shirt="#8e4a8a", pants="#8e4a8a", style="bun", dress=True, shoes="#2b2230"),
+    "parishioner": dict(hair="#8a4a2a", skin="#f1c9a0", shirt="#4a6a9a", pants="#4a6a9a", style="long", dress=True, shoes="#2b2230"),
+    "waiter0": dict(hair="#2a2230", skin="#e0a878", shirt="#f8f8fb", pants="#1f2638", style="short", vest="#2b2f3a", stache="#2a2230", shoes="#10131c"),
+    "waiter1": dict(hair="#7a3a22", skin="#f6d3b3", shirt="#f8f8fb", pants="#1f2638", style="pony", vest="#8a3a2a", shoes="#10131c"),
+    "waiter2": dict(hair="#4a3322", skin="#d9a373", shirt="#f8f8fb", pants="#2b2f36", style="short", vest="#3f6fd1", shoes="#10131c"),
     "cust2": dict(hair="#7a3a22", skin="#d9a373", shirt="#f28c28", pants="#3b4a6b", style="short", glasses=True, shoes="#2b2230"),
 }
 
@@ -191,6 +210,8 @@ def person(spec, d, frame):
             t.px(3, hy + 6, "#4a4f58")
         if sp.get("stache"):
             t.hline(3, hy + 8, 3, sp["stache"])
+    if sp.get("collar") and d == "d":
+        t.rect(7, hy + 10, 2, 2, "#f8f8fb")
     # ---- hats
     hat = sp.get("hat")
     if hat:
@@ -203,7 +224,7 @@ def person(spec, d, frame):
                 t.hline(4, y, 8, "#f0d27a")
             t.hline(4, hy + 1, 8, "#b5472f")
         elif hat in ("cap", "cap2"):
-            c = "#f28c28" if hat == "cap" else "#3f6fd1"
+            c = sp.get("hatc") or ("#f28c28" if hat == "cap" else "#3f6fd1")
             for y in range(hy, hy + 3):
                 t.hline(3, y, 10, c)
             t.hline(4, hy - 1, 8, c)
@@ -231,10 +252,42 @@ def person(spec, d, frame):
             t.hline(2, hy + 3, 12, "#10131c")
             t.px(7, hy, "#f2c230"); t.px(8, hy, "#f2c230")
         elif hat == "bucket":
+            c = sp.get("hatc") or "#f2c230"
             for y in range(hy, hy + 3):
-                t.hline(3, y, 10, "#f2c230")
-            t.hline(4, hy - 1, 8, "#f2c230")
-            t.hline(2, hy + 3, 12, "#d9a31c")
+                t.hline(3, y, 10, c)
+            t.hline(4, hy - 1, 8, c)
+            t.hline(2, hy + 3, 12, shade(c, 0.82))
+        elif hat == "army":
+            c = sp.get("hatc") or "#5a7a3a"
+            for y in range(hy, hy + 3):
+                t.hline(3, y, 10, c)
+            t.hline(4, hy - 1, 8, c)
+            t.hline(2, hy + 3, 12, shade(c, 0.7))
+            t.px(5, hy, shade(c, 0.6)); t.px(9, hy + 1, shade(c, 0.6)); t.px(7, hy - 1, shade(c, 1.3))
+            t.px(11, hy, shade(c, 1.3))
+        elif hat == "beret":
+            c = sp.get("hatc") or "#6a2a3a"
+            for y in range(hy, hy + 2):
+                t.hline(3, y, 11, c)
+            t.hline(4, hy - 1, 9, c)
+            t.hline(5, hy - 2, 5, c)
+            t.hline(3, hy + 2, 10, shade(c, 0.75))
+            t.px(10, hy, "#f2c230")
+        elif hat == "ranger":
+            c = sp.get("hatc") or "#7a6a3a"
+            for y in range(hy - 1, hy + 2):
+                t.hline(4, y, 8, c)
+            t.hline(5, hy - 2, 6, c)
+            t.hline(1, hy + 2, 14, shade(c, 0.85))
+            t.hline(1, hy + 3, 14, shade(c, 0.65))
+            t.hline(4, hy + 1, 8, "#f2c230") if False else None
+        elif hat == "peak":
+            c = sp.get("hatc") or "#2f3a5a"
+            for y in range(hy - 1, hy + 2):
+                t.hline(3, y, 10, c)
+            t.hline(4, hy - 2, 8, c)
+            t.hline(2, hy + 2, 12, "#10131c")
+            t.px(7, hy, "#f2c230"); t.px(8, hy, "#f2c230")
     return t.outline(OUT)
 
 

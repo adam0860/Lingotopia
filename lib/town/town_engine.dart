@@ -232,6 +232,7 @@ class TownEngine extends ChangeNotifier {
   /// What the learner last sat on, petted or watered: the keys of the place sentences.
   String? _seatKey;
   String? _petKey;
+  String _petVerb = 'pet';
   String? _waterKey;
 
   /// The activity of a thing just used ("read", "piano" ...) while its animation lasts.
@@ -365,7 +366,11 @@ class TownEngine extends ChangeNotifier {
     _changed();
   }
 
-  bool get _outdoors => rt.def.id == 'town' || rt.def.id == 'backyard' || rt.def.id == 'trail';
+  static const Set<String> _outdoorMaps = {
+    'town', 'backyard', 'trail', 'avenue', 'zoo', 'wild', 'base', 'row',
+  };
+
+  bool get _outdoors => _outdoorMaps.contains(rt.def.id);
 
   /// The English quick toggle in the corner.
   void toggleEnglish() {

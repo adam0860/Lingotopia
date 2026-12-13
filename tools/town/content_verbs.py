@@ -219,3 +219,29 @@ TEACHING_ORDER = [
     "eat", "drink", "cook", "wash", "tv", "read", "news", "piano", "hike", "photo", "pick", "soccer",
     "basketball", "study", "write", "draw", "sing", "order", "dine", "tryon", "arcade", "escalator", "elevator",
 ]
+
+
+# ---- the second expansion: base, park, zoo, church and restaurants
+import pw_verbs as _pw  # noqa: E402
+
+ACTS_NOW += _pw.NOW
+ACTS_PAST += _pw.PAST
+ACTS_WILL += _pw.WILL
+PLACES += "\n" + _pw.animal_places() + "\n"
+TEACHING_ORDER += _pw.TEACHING
+
+PLACES += """
+sit@pew | sit | on a pew | на церко'вной скамье' | en un banco de la iglesia | عَلَى مَقْعَد الكَنِيسَة | 長椅子に | ながいすに
+walk@avenue | walk | along the avenue | по проспе'кту | por la avenida | عَلَى الجَادَّة | 大通りを | おおどおりを
+walk@base | walk | around the base | по ба'зе | por la base | فِي القَاعِدَة | 基地を | きちを
+walk@parade_ground | walk | across the parade ground | по пла'цу | por la plaza de armas | فِي سَاحَة العَرْض | 練兵場を | れんぺいじょうを
+walk@airfield | walk | across the airfield | по аэродро'му | por el aeródromo | فِي المَطَار العَسْكَرِيّ | 飛行場を | ひこうじょうを
+walk@zoo | walk | around the zoo | по зоопа'рку | por el zoo | فِي حَدِيقَة الحَيَوَان | 動物園を | どうぶつえんを
+walk@wild | walk | in the nature reserve | по запове'днику | por la reserva natural | فِي المَحْمِيَّة الطَّبِيعِيَّة | 自然保護区を | しぜんほごくを
+walk@campsite | walk | around the campsite | по ке'мпингу | por el campamento | فِي المُخَيَّم | キャンプ場を | キャンプじょうを
+walk@row | walk | along restaurant row | по кварта'лу рестора'нов | por la zona de restaurantes | فِي حَيّ المَطَاعِم | レストラン街を | レストランがいを
+walk@church | _walkin | in the church | по це'ркви | por la iglesia | فِي الكَنِيسَة | 教会の中を | きょうかいのなかを
+walk@aquarium | _walkin | in the aquarium | по аква'риуму | por el acuario | فِي حَوْض الأَسْمَاك | 水族館の中を | すいぞくかんのなかを
+walk@armory | _walkin | in the armory | по оруже'йной | por la armería | فِي مُسْتَوْدَع الأَسْلِحَة | 武器庫の中を | ぶきこのなかを
+walk@barracks | _walkin | in the barracks | по казарме' | por el cuartel | فِي الثَّكَنَة | 兵舎の中を | へいしゃのなかを
+"""

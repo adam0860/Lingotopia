@@ -398,7 +398,7 @@ class QuizMaker {
     'household', 'food', 'animal', 'place', 'fish', 'person', 'tool', 'garden',
     'school', 'sport', 'work', 'nature', 'drink', 'body', 'clothes', 'weather', 'cafe', 'news',
     'time', 'family', 'transport', 'adjective', 'tech', 'book', 'toy', 'pet', 'care', 'jewelry',
-    'home', 'gift', 'accessory', 'meal', 'dessert',
+    'home', 'gift', 'accessory', 'meal', 'dessert', 'military', 'church', 'zoo', 'dining',
   };
 
   QuizQuestion? heard() {

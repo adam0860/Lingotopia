@@ -17,6 +17,10 @@ import art_mall
 import mall_items
 import art_objects as o
 import art_tiles
+import art_tiles2
+import art_places
+import art_animals
+import art_dining
 import preview
 from pix import encode
 
@@ -94,13 +98,22 @@ def all_sprites():
     s.update(art_mall.sprites({k: (v[3], v[4]) for k, v in mall_items.SHOPS.items()}))
     s.update(art_chars.characters())
     s.update(art_chars.animals())
+    # the second expansion: base, park, zoo, church, restaurants
+    s.update(art_tiles2.tiles())
+    s.update(art_places.sprites())
+    s.update(art_animals.animals())
+    s.update(art_dining.icons())
     return s
+
+
+def animal_names():
+    return sorted(set(art_chars.ANIMALS) | set(art_animals.SPECS))
 
 
 def main():
     sprites = all_sprites()
     # Right-facing people are the left-facing ones mirrored; the game does that itself.
-    data = {"v": 1, "s": {k: encode(v) for k, v in sprites.items()
+    data = {"v": 1, "animals": animal_names(), "s": {k: encode(v) for k, v in sprites.items()
                           if not (len(k) > 3 and k[-2] == "r" and k[-3] == "_" and k[-1] in "012")}}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:

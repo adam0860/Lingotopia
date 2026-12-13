@@ -349,6 +349,8 @@ def town():
     m.put("sign_mall", 78, 10)
     m.put("tree", 70, 4); m.put("tree", 86, 3); m.put("tree", 68, 9)
     m.put("pine", 86, 9)
+    m.at(89, 11, "s")                 # the way east, to the Avenue
+    m.portal(89, 11, "avenue", 1, 9, "r")
     # a small park south of the road, east side
     m.put("bench", 72, 18); m.put("bench", 80, 18)
     m.put("tree", 70, 23); m.put("tree", 76, 25); m.put("pine", 84, 22); m.put("tree", 87, 26)
@@ -838,5 +840,9 @@ def mall2():
     return m
 
 
+import maps_places  # noqa: E402  (adds the Avenue's ground, kinds and maps)
+
+
 def all_maps():
-    return [town(), backyard(), store(), house(1), house(2), house(3), school(), cafe(), trail(), mall1(), mall2()]
+    return [town(), backyard(), store(), house(1), house(2), house(3), school(), cafe(), trail(), mall1(), mall2()] \
+        + maps_places.maps()

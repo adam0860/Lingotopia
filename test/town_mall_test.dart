@@ -38,9 +38,12 @@ void _openShop(TownEngine e, String npc) {
   base.drive(e);
 }
 
+/// The restaurants of the Avenue are shops too, but they live on their own maps (town_places_test.dart).
+const _dining = {'trattoria', 'steakhouse', 'bistro', 'curry', 'seafood', 'diner', 'mess'};
+
 void main() {
   final doc = json.decode(_raw) as Map<String, dynamic>;
-  final shops = doc['shops'] as Map<String, dynamic>;
+  final shops = Map<String, dynamic>.of(doc['shops'] as Map<String, dynamic>)..removeWhere((k, _) => _dining.contains(k));
 
   group('the mall: data', () {
     test('there are 20 shops and a lot to buy', () {
@@ -85,7 +88,7 @@ void main() {
     for (final lang in _langs) {
       test('every item has a word, a price and a sentence ($lang)', () {
         final c = TownContent.parse(_raw, lang);
-        for (final s in c.shops.values) {
+        for (final s in c.shops.values.where((s) => !_dining.contains(s.id))) {
           expect(c.concepts.containsKey(s.concept), true, reason: s.concept);
           expect(c.zones['shop_${s.id}'], isNotNull, reason: s.id);
           for (final it in s.items) {
@@ -109,7 +112,7 @@ void main() {
     test('Russian words of two or more vowels carry a stress mark', () {
       final c = TownContent.parse(_raw, 'ru');
       final vowels = RegExp('[аеёиоуыэюя]');
-      for (final s in c.shops.values) {
+      for (final s in c.shops.values.where((s) => !_dining.contains(s.id))) {
         for (final it in s.items) {
           for (final w in c.concepts[it.id]!.text.split(RegExp(r'[ \-]'))) {
             if (vowels.allMatches(w).length >= 2 && !w.contains('\u0301') && !w.contains("'") && !w.contains('ё')) {

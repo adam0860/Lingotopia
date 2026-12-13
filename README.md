@@ -1010,6 +1010,38 @@ What has and has not been checked, plainly:
 - Sound uses the app's existing speech engine, so quality and availability follow the voices on
   the device (see Audio).
 
+### The Avenue: zoo, nature reserve, military base, church and restaurants (v2.23)
+
+A door at the east end of the town's main road (the pavement past the mall) leads to **the Avenue**, a new street with five
+big buildings and a small park, and every one of them is a place to learn a different set of words and do different things.
+
+- **The zoo** (a fenced habitat for each biome: savanna, jungle, arctic, aviary, reptiles, a petting farm, plus an aquarium
+  building): about 90 animals in all across the zoo, the aquarium and the reserve, each with a drawn 2-frame sprite. In the
+  zoo you **feed** the animals (and the feeders); in the aquarium and the reserve you **watch** them (binocular stands too);
+  elsewhere you pet them as before. Zookeepers, a vet and a ticket seller ask about the animals ("Which animal do you
+  like?" / "What do you see?") and you answer by choosing the right sentence.
+- **The nature reserve**: a meadow, forest, cave, a lake with two piers (canoe, diving board), a campsite with tents,
+  a campfire to **roast** marshmallows at, picnic tables, a ranger and a camper. Walking here counts as hiking.
+- **The military base**: gate and guard booth, headquarters with a flagpole to **raise**, a parade ground (**march**,
+  **salute**), a firing range (**shoot**), an obstacle course (**climb**, **exercise**), a motor pool (**drive** a tank,
+  jeep or truck), an airfield (**fly** a helicopter, a fighter, a cargo plane), a radio tent (**radio**), barracks, a
+  clinic and a mess hall. The **armory** is a museum of 26 pieces of kit (rifle, helmet, night vision, parachute ...);
+  tap each one to hear its word, or ask the armorer for things. About 60 weapon, vehicle and gear words in all.
+- **The church**: pews, altar (**pray**), candles to **light**, a bell to **ring**, a pipe organ to **play**, a priest, an
+  organist and a parishioner.
+- **Restaurant Row**: an Italian restaurant, a steakhouse, a bistro, an Indian restaurant, a seafood restaurant and a diner
+  (plus the base's mess hall). Each has a **waiter you order from** (the catalogue is the menu: 8-11 dishes, ~50 new dishes
+  with their own pictures), a **chef** behind the kitchen pass, tables to **dine** at, a menu to read, a bill to **pay** and
+  a tip jar. You must order before you can eat, as in the mall's food court.
+- 26 new verbs (each with now / just did / going to), a new `sit@pew` and walking phrases for the new places, and about
+  300 new concepts. `tools/town/pw_*.py`, `art_animals.py`, `art_places.py`, `art_tiles2.py`, `content_places.py`,
+  `maps_places.py` and `maps_base.py` generate it all; `test/town_places_test.dart` checks it.
+
+**Honest limits.** None of this has been played on a device (CI compiles and tests it, nothing more). No native speaker has
+reviewed any of the new Russian, Spanish, Arabic or Japanese sentences or the new words; the Russian stress marks were
+checked by script only. The animals, vehicles and weapons are generated pixel art and quite plain. Animals roam inside
+fenced habitats (you walk in through a gate) rather than being behind bars.
+
 ## Answer feedback
 
 When you pick an answer the app responds at once, in three ways that can be switched on and off in

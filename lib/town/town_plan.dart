@@ -26,7 +26,7 @@ extension TownPlan on TownEngine {
       case 'sit':
         final k = _seatKey;
         if (k != null) out.add(k);
-      case 'pet':
+      case 'pet' || 'feed' || 'watch':
         final k = _petKey;
         if (k != null) out.add(k);
       case 'water':
@@ -79,7 +79,7 @@ extension TownPlan on TownEngine {
 
   String get _moveAct {
     if (save.bikeOn) return 'bike';
-    if (rt.def.id == 'trail') return 'hike';
+    if (rt.def.id == 'trail' || rt.def.id == 'wild') return 'hike';
     return 'walk';
   }
 

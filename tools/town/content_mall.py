@@ -54,11 +54,11 @@ def _words(text, kind):
     return out
 
 
-def parse_shops():
+def parse_shops(text=None):
     """-> (shops {id: [(item id, price)]}, new concepts, accusative forms {id: ru}, kinds)"""
     shops, concepts, acc = {}, [], {}
     cur, kind = None, ""
-    for line in SHOP_TEXT.strip().splitlines():
+    for line in (text or SHOP_TEXT).strip().splitlines():
         line = line.strip()
         if not line:
             continue
